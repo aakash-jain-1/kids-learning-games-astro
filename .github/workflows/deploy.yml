@@ -52,7 +52,9 @@ concurrency:
 jobs:
   test:
     name: Playwright (chromium) — deploy gate
-    runs-on: ubuntu-latest
+    # Pinned to ubuntu-24.04: Playwright 1.59.1 predates Ubuntu 26.04
+    # (which ubuntu-latest rolled to), breaking `playwright install --with-deps`.
+    runs-on: ubuntu-24.04
     # Same budget as `test.yml`, and for the same reason — this is a copy of
     # that job. When it timed out, `build` and `deploy` were skipped, so the
     # site stopped shipping too.
