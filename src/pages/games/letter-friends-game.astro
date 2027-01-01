@@ -453,6 +453,7 @@ const ssrCaption = `Find ${SSR_FIRST_ROUND.target}! Show me the letter ${SSR_FIR
     onContinue: () => startRound(),
     narrate,
     playTap,
+    onChapterDone: () => bumpChapter(),
   });
 
   const onNext = (): void => {
@@ -487,6 +488,10 @@ const ssrCaption = `Find ${SSR_FIRST_ROUND.target}! Show me the letter ${SSR_FIR
       // with every other preschool game — but since 2026-08-22 it counts
       // runs through the whole alphabet rather than 8-round sessions.
       sessions: stats.sessions + 1,
+      // The last chapter has no break to fire `onChapterDone`, so it is
+      // counted here — otherwise finishing would score one part fewer
+      // than stopping at the last pause.
+      chapters: stats.chapters + 1,
       lastPlayed: todayLocal(),
     });
     recordPlay('letter-friends');
@@ -505,6 +510,15 @@ const ssrCaption = `Find ${SSR_FIRST_ROUND.target}! Show me the letter ${SSR_FIR
   };
 
   // ── Stats persistence ──────────────────────────────────────────────
+
+  const bumpChapter = (): void => {
+    const stats = loadLetterFriendsStats();
+    saveLetterFriendsStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
 
   const bumpStats = (correctFirstTry: boolean): void => {
     const stats = loadLetterFriendsStats();
@@ -564,6 +578,7 @@ const ssrCaption = `Find ${SSR_FIRST_ROUND.target}! Show me the letter ${SSR_FIR
         : Math.round((stats.correctFirstTry / stats.rounds) * 100);
     const lines = [
       `🔤 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
       `🌟 Rounds played: ${stats.rounds}`,
       `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
       stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',

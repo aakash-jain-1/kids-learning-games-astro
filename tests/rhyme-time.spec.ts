@@ -496,7 +496,7 @@ test.describe('rhyme time (preschool literacy — find the rhyme)', () => {
     await expect(card).toContainText('Rhyme Time');
     await expect(card).toHaveAttribute('data-family', 'preschool-literacy');
 
-    // Sessions / rounds / first-try / last played.
-    await expect(card.locator('.stats-row')).toHaveCount(4);
+    // Sessions / parts finished / rounds / first-try / last played.
+    await expect(card.locator('.stats-row')).toHaveCount(5);
   });
 });

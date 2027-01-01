@@ -517,6 +517,13 @@ export const STATS_KEY = 'opposites_friends_stats_v1';
 
 export interface OppositesFriendsStats {
   readonly sessions: number;
+  /**
+   * Chapters finished (§5 rule 11, `lib/chapters.ts`). Counted at each break
+   * and once more on completion, so a finished run adds one per chapter here
+   * and one to `sessions` — which on its own reports zero for a child who
+   * plays a part a day rather than sitting through a whole run in one go.
+   */
+  readonly chapters: number;
   readonly rounds: number;
   readonly correctFirstTry: number;
   /** `YYYY-MM-DD`, or `''` when never played. */
@@ -525,6 +532,7 @@ export interface OppositesFriendsStats {
 
 const ZERO: OppositesFriendsStats = {
   sessions: 0,
+  chapters: 0,
   rounds: 0,
   correctFirstTry: 0,
   lastPlayed: '',
@@ -539,6 +547,9 @@ export const loadOppositesFriendsStats = (): OppositesFriendsStats => {
     const parsed = JSON.parse(raw) as Partial<OppositesFriendsStats>;
     return {
       sessions: Number(parsed.sessions) || 0,
+      // Absent before chapters shipped; `|| 0` upgrades an old blob
+      // in place rather than discarding a child's history.
+      chapters: Number(parsed.chapters) || 0,
       rounds: Number(parsed.rounds) || 0,
       correctFirstTry: Number(parsed.correctFirstTry) || 0,
       lastPlayed: typeof parsed.lastPlayed === 'string' ? parsed.lastPlayed : '',

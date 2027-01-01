@@ -517,6 +517,7 @@ const ssrPromptText = ssrTarget.name;
     onContinue: () => startRound(),
     narrate,
     playTap,
+    onChapterDone: () => bumpChapter(),
   });
 
   const onNext = (): void => {
@@ -552,6 +553,10 @@ const ssrPromptText = ssrTarget.name;
       // runs through every feeling and every story rather than 8-round
       // sessions.
       sessions: stats.sessions + 1,
+      // The last chapter has no break to fire `onChapterDone`, so it is
+      // counted here — otherwise finishing would score one part fewer
+      // than stopping at the last pause.
+      chapters: stats.chapters + 1,
       lastPlayed: todayLocal(),
     });
     recordPlay(GAME_ID);
@@ -570,6 +575,15 @@ const ssrPromptText = ssrTarget.name;
   };
 
   // ── Stats persistence ──────────────────────────────────────────────
+
+  const bumpChapter = (): void => {
+    const stats = loadFeelingFriendsStats();
+    saveFeelingFriendsStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
 
   const bumpStats = (correctFirstTry: boolean): void => {
     const stats = loadFeelingFriendsStats();
@@ -641,6 +655,7 @@ const ssrPromptText = ssrTarget.name;
         : Math.round((stats.correctFirstTry / stats.rounds) * 100);
     const lines = [
       `💛 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
       `🌟 Rounds played: ${stats.rounds}`,
       `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
       stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',

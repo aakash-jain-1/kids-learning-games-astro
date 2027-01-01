@@ -491,6 +491,7 @@ const ssrCaption = `${ssrTarget.sound}! Who says ${ssrTarget.sound.toLowerCase()
     onContinue: () => startRound(),
     narrate,
     playTap,
+    onChapterDone: () => bumpChapter(),
   });
 
   const onNext = (): void => {
@@ -526,6 +527,10 @@ const ssrCaption = `${ssrTarget.sound}! Who says ${ssrTarget.sound.toLowerCase()
       // the other preschool games and isn't worth a migration — but it now
       // counts runs through the whole pool rather than 8-round sessions.
       sessions: stats.sessions + 1,
+      // The last chapter has no break to fire `onChapterDone`, so it is
+      // counted here — otherwise finishing would score one part fewer
+      // than stopping at the last pause.
+      chapters: stats.chapters + 1,
       lastPlayed: todayLocal(),
     });
     recordPlay(GAME_ID);
@@ -544,6 +549,15 @@ const ssrCaption = `${ssrTarget.sound}! Who says ${ssrTarget.sound.toLowerCase()
   };
 
   // ── Stats persistence ──────────────────────────────────────────────
+
+  const bumpChapter = (): void => {
+    const stats = loadAnimalSoundsStats();
+    saveAnimalSoundsStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
 
   const bumpStats = (correctFirstTry: boolean): void => {
     const stats = loadAnimalSoundsStats();
@@ -615,6 +629,7 @@ const ssrCaption = `${ssrTarget.sound}! Who says ${ssrTarget.sound.toLowerCase()
         : Math.round((stats.correctFirstTry / stats.rounds) * 100);
     const lines = [
       `🎧 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
       `🌟 Rounds played: ${stats.rounds}`,
       `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
       stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',

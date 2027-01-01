@@ -467,6 +467,7 @@ const ssrRime = lookupFamily(ssrTarget.family).rime;
     onContinue: () => startRound(),
     narrate,
     playTap,
+    onChapterDone: () => bumpChapter(),
   });
 
   const onNext = (): void => {
@@ -498,6 +499,10 @@ const ssrRime = lookupFamily(ssrTarget.family).rime;
     saveRhymeTimeStats({
       ...stats,
       sessions: stats.sessions + 1,
+      // The last chapter has no break to fire `onChapterDone`, so it is
+      // counted here — otherwise finishing would score one part fewer
+      // than stopping at the last pause.
+      chapters: stats.chapters + 1,
       lastPlayed: todayLocal(),
     });
     recordPlay(GAME_ID);
@@ -516,6 +521,15 @@ const ssrRime = lookupFamily(ssrTarget.family).rime;
   };
 
   // ── Stats persistence ──────────────────────────────────────────────
+
+  const bumpChapter = (): void => {
+    const stats = loadRhymeTimeStats();
+    saveRhymeTimeStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
 
   const bumpStats = (correctFirstTry: boolean): void => {
     const stats = loadRhymeTimeStats();
@@ -586,6 +600,7 @@ const ssrRime = lookupFamily(ssrTarget.family).rime;
         : Math.round((stats.correctFirstTry / stats.rounds) * 100);
     const lines = [
       `🎵 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
       `🌟 Rounds played: ${stats.rounds}`,
       `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
       stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',

@@ -166,6 +166,35 @@ test.describe('parent stats dashboard (T6)', () => {
     await expect(alphabets).toContainText(/0 \/ 26/);
   });
 
+  /**
+   * The dashboard used to report only whole runs, which on a 25-round game is
+   * the sitting chapters exist to make unnecessary — so the child chapters were
+   * built for was shown a flat zero. Chaptered games get a "Parts finished" row
+   * above it; games without chapters must not, because there it would only
+   * restate "Sessions completed".
+   */
+  test('a chaptered game reports parts finished; an unchaptered one does not', async ({ page }) => {
+    await page.evaluate(() => {
+      localStorage.setItem(
+        'wheres_teddy_stats_v1',
+        JSON.stringify({ sessions: 0, chapters: 5, rounds: 32, correctFirstTry: 28, lastPlayed: '' }),
+      );
+    });
+    await page.reload();
+
+    const teddy = page.locator('.stats-card[data-game-id="wheres-teddy"]');
+    await expect(teddy).toContainText('Parts finished');
+    // Above the run count, and reporting real progress while it still reads 0.
+    await expect(teddy.locator('.stats-row-value').nth(0)).toHaveText('0');
+    await expect(teddy.locator('.stats-row-value').nth(1)).toHaveText('5');
+    await expect(teddy.locator('.stats-row-value').nth(2)).toHaveText('32');
+
+    const counting = page.locator('.stats-card[data-game-id="counting-friends"]');
+    await expect(counting, 'a game with no chapters gains no row').not.toContainText(
+      'Parts finished',
+    );
+  });
+
   test('hydration: seeded preschool-math stats appear on the card after reload', async ({
     page,
   }) => {

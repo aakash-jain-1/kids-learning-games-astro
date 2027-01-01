@@ -394,7 +394,7 @@ test.describe('opposites friends (preschool cognitive — find the opposite)', (
     await expect(card).toContainText('Opposites Friends');
     await expect(card).toHaveAttribute('data-family', 'preschool-cognitive');
 
-    // Sessions / rounds / first-try / last played.
-    await expect(card.locator('.stats-row')).toHaveCount(4);
+    // Sessions / parts finished / rounds / first-try / last played.
+    await expect(card.locator('.stats-row')).toHaveCount(5);
   });
 });

@@ -261,6 +261,8 @@ const preschoolStatsEntry = (cfg: {
     /** Optional — only the staged triad games report this (added 2026-06-03). */
     stage?: number;
     bestStage?: number;
+    /** Optional — only the seven chaptered games report this (added 2026-08-25). */
+    chapters?: number;
   };
 }): StatsRegistryEntry => ({
   id: cfg.id,
@@ -276,6 +278,15 @@ const preschoolStatsEntry = (cfg: {
       { emoji: '🎯', label: 'First-try', value: fmtRatio(s.correctFirstTry, s.rounds) },
       { emoji: '📅', label: 'Last played', value: fmtLastPlayed(s.lastPlayed) },
     ];
+    // Chaptered games (§5 rule 11) report parts finished. Without it the row
+    // above reads zero for a child who plays a part a day and never sits
+    // through 25 rounds in one go — which is the child chapters were added
+    // for, so the dashboard would be denying the thing the feature does.
+    // Conditional rather than always-present: in a game with no chapters it
+    // would only ever restate `sessions`.
+    if (typeof s.chapters === 'number') {
+      rows.splice(1, 0, { emoji: '⭐', label: 'Parts finished', value: String(s.chapters) });
+    }
     // Staged games (Counting / More / Number Friends) report a current
     // + best stage; the literacy + pattern games don't, so the row is
     // conditional rather than always-present.

@@ -315,10 +315,10 @@ test.describe('letter friends (preschool letter recognition)', () => {
     await expect(card).toHaveCount(1);
     await expect(card).toContainText('Letter Friends');
 
-    // Card has the expected 4 metric rows (sessions / rounds /
-    // first-try / last played) — confirms the
+    // Card has the expected 5 metric rows (sessions / parts finished /
+    // rounds / first-try / last played) — confirms the
     // `preschoolStatsEntry` factory ran for this family too.
-    await expect(card.locator('.stats-row')).toHaveCount(4);
+    await expect(card.locator('.stats-row')).toHaveCount(5);
 
     // Family-color border tint applied (decorative, but a visible
     // signal that the family wiring landed end-to-end).

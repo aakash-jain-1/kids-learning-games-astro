@@ -417,7 +417,39 @@ before deciding.
 
 ## Changelog
 
-### 2026-08-25 (latest) — fix(chapters): the reward screen was the most repeated line in the app
+### 2026-08-25 (latest) — feat(stats): a part finished is progress, and the dashboard said zero
+
+Chapters gave a long run somewhere to stop. The dashboard then contradicted
+them: `sessions` — "Full runs finished" — only increments on the final round, so
+a child who does a part a day on Where's Teddy could play for a fortnight and
+see **0**. That is precisely the child chapters were added for, and the one
+number a parent looks at was telling them nothing had happened.
+
+The seven chaptered games now carry `chapters` alongside `sessions`, and `/stats`
+renders it as "Parts finished" above the run count. Conditional, like the
+existing `stage` row: a game with no chapters would only be restating `sessions`.
+The field is absent from blobs written before today and read through the same
+`|| 0` normaliser the other fields use, so existing history upgrades in place
+with no migration.
+
+Counted in two places, which is the part worth being careful about. Breaks fire
+a new `onChapterDone` from `mountChapterBreak` — as the panel *opens*, not when
+the child chooses to keep going, because the chapter is finished either way and
+the whole point is that stopping there counts. The final chapter has no break,
+so each game's completion handler counts it. Miss that and finishing a run
+scores one part *fewer* than stopping at the last pause; double it and the count
+exceeds the chapters that exist. `finishing a run credits exactly one part per
+chapter` pins both directions at once.
+
+The rollout is the other risk: a game that was missed plays perfectly normally —
+the pause appears, the run finishes — and only the dashboard is quietly wrong.
+So the guard is table-driven across all seven, playing each to its first break
+and asserting the part is banked while the panel is still up. Verified by
+unwiring Rhyme Time and watching that game alone fail. One driver covers all
+seven because every game states its own answer on the stage element, which is
+also what made the earlier playthrough harness possible.
+
+### 2026-08-25 — fix(chapters): the reward screen was the most repeated line in the app
 
 Played all seven chaptered games end to end, the way the 2026-08-23 playthrough
 found three defects the suite could not see. The chapter machinery came out

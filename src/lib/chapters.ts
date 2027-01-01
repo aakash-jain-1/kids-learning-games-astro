@@ -141,6 +141,15 @@ interface ChapterBreakOptions {
   narrate?: (line: string) => void;
   /** The game's tap sound, so the buttons feel like the game's buttons. */
   playTap?: () => void;
+  /**
+   * A chapter was just finished — record it.
+   *
+   * Fires as the panel opens, not when the child chooses to continue: the
+   * chapter is done either way, and the whole point is that stopping here
+   * counts for something. The last chapter of a run has no break, so games must
+   * also call this from their completion handler.
+   */
+  onChapterDone?: (chapter: number) => void;
 }
 
 export interface ChapterBreakHandle {
@@ -161,7 +170,7 @@ export interface ChapterBreakHandle {
  * exactly as it did before.
  */
 export function mountChapterBreak(opts: ChapterBreakOptions): ChapterBreakHandle {
-  const { total, onContinue, narrate, playTap } = opts;
+  const { total, onContinue, narrate, playTap, onChapterDone } = opts;
   const ends = chapterEnds(total);
 
   const panel = document.getElementById('stBreak') as HTMLDialogElement | null;
@@ -193,6 +202,8 @@ export function mountChapterBreak(opts: ChapterBreakOptions): ChapterBreakHandle
     filled.textContent = '★'.repeat(done);
     starsEl.replaceChildren(filled, document.createTextNode('☆'.repeat(chapters - done)));
     starsEl.setAttribute('aria-label', `${done} of ${chapters} parts done`);
+
+    onChapterDone?.(done);
 
     const lead = breakLead(done, roundsDone);
     titleEl.textContent = lead;

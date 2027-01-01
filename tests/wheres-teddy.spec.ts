@@ -503,6 +503,7 @@ test.describe("where's teddy (preschool cognitive — spatial words)", () => {
     await expect(card).toContainText("Where's Teddy?");
     await expect(card).toHaveAttribute('data-family', 'preschool-cognitive');
 
-    await expect(card.locator('.stats-row')).toHaveCount(4);
+    // Sessions / parts finished / rounds / first-try / last played.
+    await expect(card.locator('.stats-row')).toHaveCount(5);
   });
 });

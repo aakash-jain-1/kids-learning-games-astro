@@ -445,6 +445,7 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
     onContinue: () => startRound(),
     narrate,
     playTap,
+    onChapterDone: () => bumpChapter(),
   });
 
   const onNext = (): void => {
@@ -479,6 +480,10 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
       // with every other preschool game — but since 2026-08-22 it counts
       // runs through every pair, both ways, rather than 8-round sessions.
       sessions: stats.sessions + 1,
+      // The last chapter has no break to fire `onChapterDone`, so it is
+      // counted here — otherwise finishing would score one part fewer
+      // than stopping at the last pause.
+      chapters: stats.chapters + 1,
       lastPlayed: todayLocal(),
     });
     recordPlay(GAME_ID);
@@ -497,6 +502,15 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
   };
 
   // ── Stats persistence ──────────────────────────────────────────────
+
+  const bumpChapter = (): void => {
+    const stats = loadOppositesFriendsStats();
+    saveOppositesFriendsStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
 
   const bumpStats = (correctFirstTry: boolean): void => {
     const stats = loadOppositesFriendsStats();
@@ -567,6 +581,7 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
         : Math.round((stats.correctFirstTry / stats.rounds) * 100);
     const lines = [
       `🔄 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
       `🌟 Rounds played: ${stats.rounds}`,
       `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
       stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',

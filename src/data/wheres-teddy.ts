@@ -477,6 +477,13 @@ export const STATS_KEY = 'wheres_teddy_stats_v1';
 export interface WheresTeddyStats {
   /** Full runs finished — every relation on every pair. */
   readonly sessions: number;
+  /**
+   * Chapters finished (§5 rule 11, `lib/chapters.ts`). Counted at each break
+   * and once more on completion, so a finished run adds one per chapter here
+   * and one to `sessions` — which on its own reports zero for a child who
+   * plays a part a day rather than sitting through a whole run in one go.
+   */
+  readonly chapters: number;
   readonly rounds: number;
   readonly correctFirstTry: number;
   /** `YYYY-MM-DD`, or `''` when never played. */
@@ -485,6 +492,7 @@ export interface WheresTeddyStats {
 
 const ZERO: WheresTeddyStats = {
   sessions: 0,
+  chapters: 0,
   rounds: 0,
   correctFirstTry: 0,
   lastPlayed: '',
@@ -499,6 +507,9 @@ export const loadWheresTeddyStats = (): WheresTeddyStats => {
     const parsed = JSON.parse(raw) as Partial<WheresTeddyStats>;
     return {
       sessions: Number(parsed.sessions) || 0,
+      // Absent before chapters shipped; `|| 0` upgrades an old blob
+      // in place rather than discarding a child's history.
+      chapters: Number(parsed.chapters) || 0,
       rounds: Number(parsed.rounds) || 0,
       correctFirstTry: Number(parsed.correctFirstTry) || 0,
       lastPlayed: typeof parsed.lastPlayed === 'string' ? parsed.lastPlayed : '',

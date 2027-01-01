@@ -445,6 +445,7 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
     onContinue: () => startRound(),
     narrate,
     playTap,
+    onChapterDone: () => bumpChapter(),
   });
 
   const onNext = (): void => {
@@ -479,6 +480,10 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
       // with every other preschool game — but it counts full runs through
       // every relation on every pair (CONTEXT.md §5 rule 11).
       sessions: stats.sessions + 1,
+      // The final chapter has no break to fire `onChapterDone`, so it is
+      // counted here — otherwise finishing a run would credit one fewer part
+      // than a child who stopped at the last pause.
+      chapters: stats.chapters + 1,
       lastPlayed: todayLocal(),
     });
     recordPlay(GAME_ID);
@@ -497,6 +502,15 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
   };
 
   // ── Stats persistence ──────────────────────────────────────────────
+
+  const bumpChapter = (): void => {
+    const stats = loadWheresTeddyStats();
+    saveWheresTeddyStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
 
   const bumpStats = (correctFirstTry: boolean): void => {
     const stats = loadWheresTeddyStats();
@@ -567,6 +581,7 @@ const ssrNarration = buildNarration(SSR_FIRST_ROUND);
         : Math.round((stats.correctFirstTry / stats.rounds) * 100);
     const lines = [
       `🧸 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
       `🌟 Rounds played: ${stats.rounds}`,
       `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
       stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',

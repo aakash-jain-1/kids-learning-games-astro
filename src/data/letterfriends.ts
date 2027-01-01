@@ -462,6 +462,13 @@ export interface LetterFriendsStats {
    * 8-round sessions before 2026-08-22.
    */
   readonly sessions: number;
+  /**
+   * Chapters finished (§5 rule 11, `lib/chapters.ts`). Counted at each break
+   * and once more on completion, so a finished run adds one per chapter here
+   * and one to `sessions` — which on its own reports zero for a child who
+   * plays a part a day rather than sitting through a whole run in one go.
+   */
+  readonly chapters: number;
   /** Total individual rounds completed (correct OR errorless). */
   readonly rounds: number;
   /** Rounds where the child picked the right tile first try. */
@@ -472,6 +479,7 @@ export interface LetterFriendsStats {
 
 const ZERO_STATS: LetterFriendsStats = {
   sessions: 0,
+  chapters: 0,
   rounds: 0,
   correctFirstTry: 0,
   lastPlayed: '',
@@ -485,6 +493,9 @@ export const loadLetterFriendsStats = (): LetterFriendsStats => {
     const p = JSON.parse(raw) as Partial<LetterFriendsStats>;
     return {
       sessions: typeof p.sessions === 'number' ? p.sessions : 0,
+      // Absent before chapters shipped, so an old blob reads 0 here
+      // rather than being discarded.
+      chapters: typeof p.chapters === 'number' ? p.chapters : 0,
       rounds: typeof p.rounds === 'number' ? p.rounds : 0,
       correctFirstTry:
         typeof p.correctFirstTry === 'number' ? p.correctFirstTry : 0,

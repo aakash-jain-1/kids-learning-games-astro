@@ -643,6 +643,13 @@ export interface AnimalSoundsStats {
    * counted 8-round sessions before 2026-08-22.
    */
   readonly sessions: number;
+  /**
+   * Chapters finished (§5 rule 11, `lib/chapters.ts`). Counted at each break
+   * and once more on completion, so a finished run adds one per chapter here
+   * and one to `sessions` — which on its own reports zero for a child who
+   * plays a part a day rather than sitting through a whole run in one go.
+   */
+  readonly chapters: number;
   /** Total individual rounds completed (correct OR corrected). */
   readonly rounds: number;
   /** Rounds where the child tapped the right animal first try. */
@@ -653,6 +660,7 @@ export interface AnimalSoundsStats {
 
 const ZERO_STATS: AnimalSoundsStats = {
   sessions: 0,
+  chapters: 0,
   rounds: 0,
   correctFirstTry: 0,
   lastPlayed: '',
@@ -666,6 +674,9 @@ export const loadAnimalSoundsStats = (): AnimalSoundsStats => {
     const p = JSON.parse(raw) as Partial<AnimalSoundsStats>;
     return {
       sessions: typeof p.sessions === 'number' ? p.sessions : 0,
+      // Absent before chapters shipped, so an old blob reads 0 here
+      // rather than being discarded.
+      chapters: typeof p.chapters === 'number' ? p.chapters : 0,
       rounds: typeof p.rounds === 'number' ? p.rounds : 0,
       correctFirstTry:
         typeof p.correctFirstTry === 'number' ? p.correctFirstTry : 0,

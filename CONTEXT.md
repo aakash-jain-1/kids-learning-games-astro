@@ -477,6 +477,16 @@ data file + a layout-specific themed CSS block. A parent dashboard lives at
       Held by `tests/chapters.spec.ts`. A spec that walks a whole run must call
       `passChapterBreak(page)` after each Next.
 
+      **A chapter counts on the dashboard** (added 2026-08-25). The seven
+      chaptered games carry `chapters` in their `<game>_stats_v1` blob,
+      incremented at each break (via `onChapterDone`) and once more on
+      completion, since the last chapter has no break. `/stats` shows it as
+      "Parts finished" above the run count, conditionally — in a game with no
+      chapters it would only restate `sessions`. Without it the dashboard
+      contradicted the feature: `sessions` moves only on the 25th round, so a
+      child doing a part a day — the child chapters were built for — was shown
+      zero.
+
       **The break's celebration rotates; its offer does not** (added
       2026-08-25, after playing all seven). `BREAK_LEADS` in `lib/chapters.ts`
       is indexed by chapter — "That's 7!", "13 done!", "That's 19 already!" —
@@ -662,7 +672,9 @@ data file + a layout-specific themed CSS block. A parent dashboard lives at
   (newest: `wheres_teddy_stats_v1`, 2026-08-22). In the seven games converted to
   §5 rule 11 the `sessions` field is kept on disk (the shape is shared across
   every preschool game) but now counts **completed runs**, and the UI labels it
-  "Full runs finished".
+  "Full runs finished". The same seven also carry **`chapters`** (added
+  2026-08-25) — parts finished, which is what actually moves for a child who
+  stops at a break. Absent in older blobs and read as 0, so nothing migrates.
   The staged preschool-math games (Counting / More / Number Friends + Number
   Bond Pop) also carry `{ stage, bestStage }` (1..3) for their auto-advancing
   stages (added 2026-06-03; Number Bond Pop adopted them at ship 2026-06-06).

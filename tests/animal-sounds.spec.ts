@@ -462,9 +462,9 @@ test.describe('animal sounds (preschool listening — who says moo?)', () => {
     await expect(card).toHaveCount(1);
     await expect(card).toContainText('Animal Sounds');
 
-    // Card has the expected 4 metric rows (sessions / rounds /
-    // first-try / last played).
-    await expect(card.locator('.stats-row')).toHaveCount(4);
+    // Card has the expected 5 metric rows (sessions / parts finished /
+    // rounds / first-try / last played).
+    await expect(card.locator('.stats-row')).toHaveCount(5);
 
     await expect(card).toHaveAttribute('data-family', 'preschool-cognitive');
   });

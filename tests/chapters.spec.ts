@@ -300,6 +300,121 @@ test.describe('chapter breaks in play', () => {
     await expect(page.locator('#stBreak'), 'no break in front of the confetti').toBeHidden();
   });
 
+  /**
+   * `sessions` — "Full runs finished" — only ever moved on the 25th round,
+   * which is the sitting chapters exist to make unnecessary. A child who does a
+   * part a day was therefore shown zero by the dashboard, and these pin the
+   * counter that fixes it.
+   */
+  const readStats = async (page: import('@playwright/test').Page) =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('wheres_teddy_stats_v1') ?? '{}'));
+
+  test('a part counts when it is finished, not when the run is', async ({ page }) => {
+    test.setTimeout(180_000);
+    await stubSpeech(page);
+    await openTeddy(page);
+
+    for (let r = 1; r <= EXPECTED_BREAKS[0]!; r++) await playRound(page, r);
+    await expect(page.locator('#stBreak')).toBeVisible();
+
+    const s = await readStats(page);
+    expect(s.chapters, 'the finished part is banked while the panel is still up').toBe(1);
+    expect(s.sessions, 'but the run is not finished, and must not say it is').toBe(0);
+  });
+
+  test('finishing a run credits exactly one part per chapter', async ({ page }) => {
+    test.setTimeout(180_000);
+    await stubSpeech(page);
+    await openTeddy(page);
+
+    for (let r = 1; r <= TEDDY_TOTAL; r++) {
+      await playRound(page, r);
+      if (await page.locator('#stBreak').isVisible()) await page.locator('#stBreakGo').click();
+    }
+    await expect(page.locator('#wtDone')).toHaveClass(/wt-done--show/);
+
+    const s = await readStats(page);
+    // The last chapter has no break, so it is counted by the completion
+    // handler instead. Both halves are easy to get wrong in opposite
+    // directions — miss it and a full run scores one part short of stopping at
+    // the last pause; double it and the count exceeds the chapters that exist.
+    expect(s.chapters, 'one per chapter, no more and no fewer').toBe(chapterSizes(TEDDY_TOTAL).length);
+    expect(s.sessions).toBe(1);
+  });
+
+  /**
+   * The pilot proves the wiring; this proves the rollout. Seven games each
+   * bank the chapter themselves, and a game that was missed would look
+   * completely normal to play — the pause still appears, the run still
+   * finishes, and only the dashboard is quietly wrong.
+   *
+   * Each game states its own answer on the stage, so one driver covers all
+   * seven: the stage names the target, the tiles name what they are.
+   */
+  const ROLLOUT = [
+    { slug: 'wheres-teddy', p: 'wt', from: 'target', tile: 'rel', key: 'wheres_teddy_stats_v1' },
+    { slug: 'animal-sounds', p: 'as', from: 'target', tile: 'animal', key: 'animal_sounds_stats_v1' },
+    { slug: 'letter-friends', p: 'lf', from: 'target', tile: 'letter', key: 'letter_friends_stats_v1' },
+    { slug: 'sound-friends', p: 'sf', from: 'target', tile: 'letter', key: 'sound_friends_stats_v1' },
+    { slug: 'opposites-friends', p: 'of', from: 'answer', tile: 'word', key: 'opposites_friends_stats_v1' },
+    { slug: 'feeling-friends', p: 'ff', from: 'target', tile: 'feeling', key: 'feeling_friends_stats_v1' },
+    { slug: 'rhyme-time', p: 'rt', from: 'answer', tile: 'word', key: 'rhyme_time_stats_v1' },
+  ] as const;
+
+  for (const g of ROLLOUT) {
+    test(`${g.slug}: the first part is banked when the first break opens`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await stubSpeech(page);
+      // Animal Sounds gates its round on the clip *finishing*, so a play()
+      // that merely resolves leaves it waiting forever.
+      await page.addInitScript(() => {
+        HTMLMediaElement.prototype.play = function () {
+          setTimeout(() => this.dispatchEvent(new Event('ended')), 5);
+          return Promise.resolve();
+        };
+      });
+      await page.goto(`games/${g.slug}-game.html`);
+      await page.evaluate(() => {
+        localStorage.clear();
+        localStorage.setItem(
+          'kids_settings_v1',
+          JSON.stringify({ dark: false, sound: true, autoSpeak: true, fontSize: 'medium' }),
+        );
+      });
+      await page.reload();
+      await page.locator('h1').first().click(); // spend the first-gesture swallow
+
+      const panel = page.locator('#stBreak');
+      const tiles = `[data-i][data-${g.tile}]`;
+
+      for (let r = 0; r < 12 && !(await panel.isVisible()); r++) {
+        await page.waitForFunction(
+          (sel) => {
+            const els = [...document.querySelectorAll<HTMLButtonElement>(sel)];
+            return els.length > 0 && els.every((e) => !e.disabled);
+          },
+          tiles,
+          { timeout: 20_000 },
+        );
+        const stage = page.locator(`#${g.p}Stage`);
+        const want = await stage.getAttribute(`data-${g.from}`);
+        const pair = await stage.getAttribute('data-pair');
+        const scope = pair ? `[data-pair="${pair}"]` : '';
+        await page.locator(`${scope}[data-${g.tile}="${want}"]`).first().click();
+        await expect(page.locator(`#${g.p}NextBtn`)).toBeEnabled({ timeout: 20_000 });
+        await page.locator(`#${g.p}NextBtn`).click();
+      }
+
+      await expect(panel, 'the run reached a break').toBeVisible();
+      const s = await page.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k) ?? '{}'),
+        g.key,
+      );
+      expect(s.chapters, `${g.slug} does not record the part it just announced`).toBe(1);
+      expect(s.sessions, `${g.slug} must not claim a finished run`).toBe(0);
+    });
+  }
+
   test('stopping at a break comes back to the next chapter', async ({ page }) => {
     test.setTimeout(180_000);
     await stubSpeech(page);
