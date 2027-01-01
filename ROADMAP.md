@@ -14,7 +14,7 @@ and the bootstrap context in [CONTEXT.md](CONTEXT.md).
 
 | Domain | Coverage | Games |
 |---|---|---|
-| Mathematics | Strong (5) | Counting Friends, More Friends, Number Friends, Pattern Sequences, Number Bond Pop |
+| Mathematics | Strong (6) | Counting Friends, More Friends, Number Friends, Pattern Sequences, Number Bond Pop, Shape Friends |
 | Literacy — letter recognition | Partial (1) | Letter Friends (uppercase recognition only) |
 | Literacy — phonological awareness (sounds, rhyme) | Good (2) | Sound Friends (beginning sounds), Rhyme Time (rhyme recognition — the end-of-word partner) |
 | Cognitive — sorting / categorization | Partial (1) | Sorting Friends (single-attribute sort: habitat / kind / size) |

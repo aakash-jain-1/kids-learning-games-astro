@@ -417,7 +417,38 @@ before deciding.
 
 ## Changelog
 
-### 2026-08-25 (latest) — feat(stats): a part finished is progress, and the dashboard said zero
+### 2027-01-01 (latest) — feat(games): Shape Friends — 30th game, preschool geometry with shared CSS shapes
+
+Closes the gap between browsing the 14 pure-CSS shapes in `/games/shapes-game`
+and actively recognizing them. "Find the triangle!" shows the target shape name
+plus a short visual clue ("3 sides and 3 corners") over three big pure-CSS
+shapes; the child taps the matching one. Filed under `preschool-math` (6th game
+in the family, **30 games total**; no new stats family needed).
+
+- **Shared pure-CSS geometry:** extracted `.gl-shape-figure` and all 14
+  size-independent modifier rules from `src/styles/grid.css` into
+  `src/styles/shape-figures.css` (imported by both `GridLayout.astro` and
+  `shape-friends-game.astro`), per §5 rule 5 ("second consumer"). Zero
+  external images — fast offline and unaffected by CDN throttling.
+- **Colour never hints the answer:** tile fills rotate by slot index
+  (`plum`, `cobalt`, `amber`), never by pedagogical group, and stay clear of
+  the green/red feedback hues.
+- **Full finite-set run (§5 rule 11):** all 14 shapes from `src/data/shapes.ts`
+  appear exactly once per run (`round` → `basic` → `special`), split into two
+  gentle chapters of 7 + 7 via `lib/chapters.ts` with `chapters` tracked in
+  `shape_friends_stats_v1` and shown as "Parts finished" on `/stats`.
+  Confusable groups (`pentagon`/`hexagon`/`octagon`, `parallelogram`/`trapezoid`)
+  never share a round.
+- **All cross-game invariants wired from day one:** `WRONG_LEAD` + red tint +
+  error tone + 250ms shake + `✗` badge (§5 rules 8, 12, 16),
+  `onFirstGesture(..., { asksFirst: '.sh-tile' })` (§5 rule 13), process praise
+  `"Great spotting!"` (§5 rule 14), resumable run via `lib/run-state.ts`,
+  dark-mode veil and `--st-bg` on `.sh-stage`, and reduced-motion fallback.
+- Added `tests/shape-friends.spec.ts` and registered `shape-friends` in
+  `stats`, `chapters`, `wrong-answer`, `invariants`, `colour-independence`,
+  `dark-mode`, `feedback-opacity`, `resume`, and `answer-stops-the-story`.
+
+### 2026-08-25 — feat(stats): a part finished is progress, and the dashboard said zero
 
 Chapters gave a long run somewhere to stop. The dashboard then contradicted
 them: `sessions` — "Full runs finished" — only increments on the final round, so

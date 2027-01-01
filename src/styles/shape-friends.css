@@ -1,0 +1,586 @@
+/* Shape Friends — preschool geometry recognition.
+   "Find the triangle!" One prompt card on top, three pure-CSS shape cards
+   below, tap the matching shape.
+
+   Reuses the shared `.gl-shape-figure--*` geometry rules from
+   `src/styles/shape-figures.css` so the browse deck and the game share one
+   source of truth with zero external images.
+
+   Uses `StoryLayout` with `theme='shapefriends'`. Every `sh-*` class scopes
+   under `body.story[data-theme='shapefriends']`.
+
+   Conventions honoured from day one:
+   - Per-round `--st-bg` scene tokens are both set and read on `.sh-stage`.
+   - Dark mode redefines `--st-bg` and dims the scene via a stacked veil
+     layer so the shape cards stay bright.
+   - All feedback tints (`--correct`, `--reveal`, `--wrong`) are layered
+     over `--sh-tile-bg` with `linear-gradient(...)` (§5 rule 12).
+   - Wrong taps carry red tint + border + shake + `✗` badge (§5 rules 8, 16).
+   - Static rings/badges carry state without relying on motion alone. */
+
+body.story[data-theme='shapefriends'] {
+  --st-bg: linear-gradient(135deg, #fdf2fa 0%, #f5e6ff 100%);
+
+  --sh-tile-bg: rgba(255, 255, 255, 0.95);
+  --sh-tile-border: rgba(134, 25, 143, 0.16);
+  --sh-tile-bg-hover: #ffffff;
+  --sh-tile-text: #3b1038;
+
+  --sh-tile-border-correct: #2e7d32;
+  --sh-tile-fill-correct: rgba(76, 175, 80, 0.22);
+
+  --sh-tile-border-glow: #c026d3;
+  --sh-tile-fill-glow: rgba(192, 38, 211, 0.2);
+
+  --sh-prompt-bg: #ffffff;
+  --sh-prompt-text: #3b1038;
+  --sh-accent: #c026d3;
+  --sh-prompt-border: rgba(134, 25, 143, 0.14);
+  --sh-prompt-shadow: 0 8px 24px rgba(88, 28, 135, 0.16);
+
+  --sh-caption-bg: rgba(255, 255, 255, 0.95);
+  --sh-caption-text: #3b1038;
+  --sh-caption-shadow: 0 8px 24px rgba(88, 28, 135, 0.16);
+
+  background: var(--st-bg);
+}
+
+/* Shared preschool ambient scenes. */
+body.story[data-theme='shapefriends'] .sh-stage[data-scene='pond'] {
+  --st-bg: linear-gradient(180deg, #b8e0ff 0%, #6fb6e6 60%, #4a8c4a 100%);
+}
+body.story[data-theme='shapefriends'] .sh-stage[data-scene='orchard'] {
+  --st-bg: linear-gradient(180deg, #ffe6c8 0%, #ffb88c 50%, #88b94a 100%);
+}
+body.story[data-theme='shapefriends'] .sh-stage[data-scene='sea'] {
+  --st-bg: linear-gradient(180deg, #b3e8ec 0%, #4dc4cf 60%, #f4d97a 100%);
+}
+body.story[data-theme='shapefriends'] .sh-stage[data-scene='garden'] {
+  --st-bg: linear-gradient(180deg, #fff4b8 0%, #ffd666 60%, #6fbf3a 100%);
+}
+body.story[data-theme='shapefriends'] .sh-stage[data-scene='meadow'] {
+  --st-bg: linear-gradient(180deg, #d6f5c8 0%, #9bd96f 55%, #5aa83a 100%);
+}
+body.story[data-theme='shapefriends'] .sh-stage[data-scene='jungle'] {
+  --st-bg: linear-gradient(180deg, #c2f0d8 0%, #5cbf8a 55%, #2f7d52 100%);
+}
+
+/* ── Shell & header ──────────────────────────────────────────────── */
+
+body.story[data-theme='shapefriends'] .sh-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: calc(100vh - 36px);
+}
+
+body.story[data-theme='shapefriends'] .sh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.story[data-theme='shapefriends'] .sh-title {
+  margin: 0;
+  font-size: clamp(1.6em, 4vw, 2.2em);
+  color: #5b1457;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-title {
+  color: #ffe4f6;
+  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+body.story[data-theme='shapefriends'] .sh-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #3b1038;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95em;
+}
+
+body.story[data-theme='shapefriends'] .sh-progress-bar {
+  width: 80px;
+  height: 8px;
+  background: rgba(91, 20, 87, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+body.story[data-theme='shapefriends'] .sh-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--sh-accent);
+  border-radius: 999px;
+  transition: width 0.4s ease-out;
+}
+
+/* ── Stage ───────────────────────────────────────────────────────── */
+
+body.story[data-theme='shapefriends'] .sh-stage {
+  position: relative;
+  background:
+    linear-gradient(
+      rgba(28, 10, 26, var(--sh-scene-veil, 0)),
+      rgba(28, 10, 26, var(--sh-scene-veil, 0))
+    ),
+    var(--st-bg);
+  border-radius: 24px;
+  padding: 24px 16px;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.32);
+}
+
+body.story[data-theme='shapefriends'] .sh-prompt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 40px;
+  border-radius: 24px;
+  background: var(--sh-prompt-bg);
+  color: var(--sh-prompt-text);
+  border: 2px solid var(--sh-prompt-border);
+  box-shadow: var(--sh-prompt-shadow);
+  cursor: pointer;
+  font-family: inherit;
+  max-width: 720px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.story[data-theme='shapefriends'] .sh-prompt:active {
+  transform: scale(0.98);
+}
+
+body.story[data-theme='shapefriends'] .sh-prompt-kicker {
+  font-size: 0.9em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(59, 16, 56, 0.68);
+}
+
+body.story[data-theme='shapefriends'] .sh-prompt-text {
+  font-size: clamp(1.8em, 5.5vw, 2.7em);
+  font-weight: 800;
+  color: var(--sh-accent);
+  line-height: 1.1;
+  text-align: center;
+}
+
+body.story[data-theme='shapefriends'] .sh-prompt-clue {
+  font-size: 0.98em;
+  font-weight: 600;
+  color: rgba(59, 16, 56, 0.78);
+  text-align: center;
+}
+
+/* ── Three shape tiles ───────────────────────────────────────────── */
+
+body.story[data-theme='shapefriends'] .sh-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  width: 100%;
+  max-width: 720px;
+  gap: 14px;
+}
+
+body.story[data-theme='shapefriends'] .sh-tile {
+  position: relative; /* anchors the wrong-tap ✗ badge */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 200px;
+  padding: 20px 14px;
+  background: var(--sh-tile-bg);
+  border: 3px solid var(--sh-tile-border);
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--sh-tile-text);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+  animation: shFlyIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: var(--sh-i, 0s);
+}
+
+/* Distinct vibrant fills keyed by *slot* (never by shape group) so colour
+   never hints at which answer belongs to the round, while keeping all
+   three shapes clear of the green/red feedback hues. */
+body.story[data-theme='shapefriends'] .sh-tile[data-i='0'] {
+  --gl-shape-fill: linear-gradient(145deg, #a855f7, #7e22ce);
+}
+body.story[data-theme='shapefriends'] .sh-tile[data-i='1'] {
+  --gl-shape-fill: linear-gradient(145deg, #3b82f6, #1d4ed8);
+}
+body.story[data-theme='shapefriends'] .sh-tile[data-i='2'] {
+  --gl-shape-fill: linear-gradient(145deg, #f59e0b, #d97706);
+}
+
+body.story[data-theme='shapefriends'] .sh-tile:hover {
+  background: var(--sh-tile-bg-hover);
+  transform: translateY(-2px);
+}
+
+body.story[data-theme='shapefriends'] .sh-tile:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+body.story[data-theme='shapefriends'] .sh-tile:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+body.story[data-theme='shapefriends'] .sh-figure-wrap {
+  width: 100%;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure {
+  --gl-figure-size: 86px;
+}
+
+/* Keep wide shapes comfortably inside narrow cards. */
+body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--rectangle,
+body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--oval,
+body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--parallelogram,
+body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--trapezoid {
+  --gl-figure-size: 74px;
+}
+
+body.story[data-theme='shapefriends'] .sh-tile.sh-tile--correct {
+  background:
+    linear-gradient(var(--sh-tile-fill-correct), var(--sh-tile-fill-correct)),
+    var(--sh-tile-bg);
+  border-color: var(--sh-tile-border-correct);
+  animation: shBounce 0.5s ease-out;
+}
+
+body.story[data-theme='shapefriends'] .sh-tile.sh-tile--reveal {
+  background:
+    linear-gradient(var(--sh-tile-fill-glow), var(--sh-tile-fill-glow)),
+    var(--sh-tile-bg);
+  border-color: var(--sh-tile-border-glow);
+  animation: shPulseRing 1.4s ease-in-out infinite;
+}
+
+body.story[data-theme='shapefriends'] .sh-tile.sh-tile--wrong {
+  background:
+    linear-gradient(var(--st-wrong-fill), var(--st-wrong-fill)),
+    var(--sh-tile-bg);
+  border-color: var(--st-wrong-border);
+  animation: shShake 250ms ease-in-out;
+}
+
+body.story[data-theme='shapefriends'] .sh-tile.sh-tile--wrong::after {
+  content: '✗';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 1.5em;
+  font-weight: 800;
+  color: var(--st-wrong-border);
+  pointer-events: none;
+}
+
+@keyframes shFlyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.06); }
+  60%  { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shPulseRing {
+  0%, 100% {
+    box-shadow:
+      0 4px 12px rgba(88, 28, 135, 0.15),
+      0 0 0 0 rgba(192, 38, 211, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 4px 12px rgba(88, 28, 135, 0.15),
+      0 0 0 12px rgba(192, 38, 211, 0);
+  }
+}
+
+@keyframes shShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-7px); }
+  40%      { transform: translateX( 7px); }
+  60%      { transform: translateX(-5px); }
+  80%      { transform: translateX( 4px); }
+}
+
+/* ── Caption & footer ────────────────────────────────────────────── */
+
+body.story[data-theme='shapefriends'] .sh-caption {
+  background: var(--sh-caption-bg);
+  color: var(--sh-caption-text);
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: clamp(1em, 2.4vw, 1.2em);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--sh-caption-shadow);
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 1.4em;
+  animation: shCaptionIn 0.4s ease-out;
+}
+
+@keyframes shCaptionIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+body.story[data-theme='shapefriends'] .sh-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+body.story[data-theme='shapefriends'] .sh-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.94);
+  color: #3b1038;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(88, 28, 135, 0.14);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+body.story[data-theme='shapefriends'] .sh-action:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+body.story[data-theme='shapefriends'] .sh-action:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+body.story[data-theme='shapefriends'] .sh-action[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+body.story[data-theme='shapefriends'] .sh-action--primary {
+  background: var(--sh-accent);
+  color: #ffffff;
+}
+
+body.story[data-theme='shapefriends'] .sh-action--primary:hover {
+  background: #a21caf;
+}
+
+/* ── Completion dialog ───────────────────────────────────────────── */
+
+body.story[data-theme='shapefriends'] .sh-done {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(38, 10, 36, 0.55);
+  z-index: 50;
+  padding: 20px;
+}
+
+body.story[data-theme='shapefriends'] .sh-done.sh-done--show {
+  display: flex;
+}
+
+body.story[data-theme='shapefriends'] .sh-done-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 32px 28px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  color: #3b1038;
+  box-shadow: 0 24px 80px rgba(38, 10, 36, 0.4);
+  animation: shDoneIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes shDoneIn {
+  from { opacity: 0; transform: scale(0.7) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+body.story[data-theme='shapefriends'] .sh-done-emoji {
+  font-size: 72px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+body.story[data-theme='shapefriends'] .sh-done-title {
+  margin: 0 0 8px;
+  font-size: 1.6em;
+  color: #86198f;
+}
+
+body.story[data-theme='shapefriends'] .sh-done-text {
+  margin: 0 0 24px;
+  font-size: 1.1em;
+  color: #555;
+}
+
+body.story[data-theme='shapefriends'] .sh-done-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ── Reduced motion fallback ──────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  body.story[data-theme='shapefriends'] .sh-tile,
+  body.story[data-theme='shapefriends'] .sh-caption,
+  body.story[data-theme='shapefriends'] .sh-tile.sh-tile--correct,
+  body.story[data-theme='shapefriends'] .sh-tile.sh-tile--reveal,
+  body.story[data-theme='shapefriends'] .sh-tile.sh-tile--wrong,
+  body.story[data-theme='shapefriends'] .sh-done-card {
+    animation: none;
+  }
+  body.story[data-theme='shapefriends'] .sh-tile:hover {
+    transform: none;
+  }
+}
+
+/* ── Dark mode ────────────────────────────────────────────────────── */
+
+body.dark-mode.story[data-theme='shapefriends'] {
+  --st-bg: linear-gradient(135deg, #220b1f 0%, #31123a 100%);
+  --sh-scene-veil: 0.68;
+  --sh-tile-bg: rgba(255, 255, 255, 0.1);
+  --sh-tile-bg-hover: rgba(255, 255, 255, 0.18);
+  --sh-tile-border: rgba(245, 208, 254, 0.3);
+  --sh-tile-fill-correct: rgba(46, 125, 50, 0.35);
+  --sh-tile-fill-glow: rgba(192, 38, 211, 0.34);
+  --sh-tile-text: #ffe4f6;
+  --sh-prompt-bg: #3b1338;
+  --sh-prompt-text: #ffe4f6;
+  --sh-prompt-border: rgba(245, 208, 254, 0.2);
+  --sh-caption-bg: rgba(45, 16, 44, 0.92);
+  --sh-caption-text: #ffe4f6;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-prompt-kicker {
+  color: rgba(255, 228, 246, 0.72);
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-prompt-text {
+  color: #f0abfc;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-prompt-clue {
+  color: rgba(255, 228, 246, 0.8);
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-done-card {
+  background: #3b1338;
+  color: #ffe4f6;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-done-title {
+  color: #f0abfc;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-done-text {
+  color: #e9d5ff;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-action {
+  background: #4a1a47;
+  color: #ffe4f6;
+}
+
+body.dark-mode.story[data-theme='shapefriends'] .sh-action--primary {
+  background: var(--sh-accent);
+  color: #ffffff;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  body.story[data-theme='shapefriends'] .sh-tiles {
+    grid-template-columns: 1fr;
+  }
+  body.story[data-theme='shapefriends'] .sh-tile {
+    min-height: 120px;
+    padding: 16px;
+  }
+  body.story[data-theme='shapefriends'] .sh-figure-wrap {
+    height: 82px;
+  }
+  body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure {
+    --gl-figure-size: 64px;
+  }
+  body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--rectangle,
+  body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--oval,
+  body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--parallelogram,
+  body.story[data-theme='shapefriends'] .sh-figure-wrap .gl-shape-figure--trapezoid {
+    --gl-figure-size: 56px;
+  }
+  body.story[data-theme='shapefriends'] .sh-shell {
+    padding: 12px 12px 60px;
+    gap: 14px;
+  }
+  body.story[data-theme='shapefriends'] .sh-stage {
+    min-height: auto;
+  }
+}

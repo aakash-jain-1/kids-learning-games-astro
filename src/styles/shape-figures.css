@@ -1,0 +1,129 @@
+/* Shared pure-CSS shape primitives — single source of truth for the
+   14 shapes in `src/data/shapes.ts`.
+
+   Extracted from `src/styles/grid.css` when Shape Friends joined the
+   Shapes grid game as the second consumer (§5 rule 5). Every modifier
+   uses size-independent geometry (`border-radius %`, `clip-path`,
+   `mask-image`, `calc()`) so `--gl-figure-size` scales cleanly from
+   36px grid tiles to 180px detail heroes and Shape Friends cards. */
+
+.gl-shape-figure {
+  flex-shrink: 0;
+  background: var(--gl-shape-fill, linear-gradient(145deg, #ff6b9d, #c2185b));
+  width: var(--gl-figure-w, var(--gl-figure-size, 36px));
+  height: var(--gl-figure-h, var(--gl-figure-size, 36px));
+  border: 2px solid rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.gl-shape-figure.gl-shape-figure--mini {
+  --gl-figure-size: 36px;
+}
+
+.gl-shape-figure.gl-shape-figure--big {
+  --gl-figure-size: 180px;
+  border-width: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+/* Per-shape modifiers — all use clip-path / border-radius (%) / mask
+   so they scale identically at mini and big sizes. Clipped shapes drop
+   the border (clip-path strips it) and fall back to drop-shadow. */
+.gl-shape-figure--circle {
+  border-radius: 50%;
+}
+
+.gl-shape-figure--square {
+  border-radius: 8%;
+}
+
+.gl-shape-figure--rectangle {
+  --gl-figure-w: calc(var(--gl-figure-size) * 1.5);
+  border-radius: 8%;
+}
+
+.gl-shape-figure--oval {
+  --gl-figure-w: calc(var(--gl-figure-size) * 1.5);
+  border-radius: 50%;
+}
+
+.gl-shape-figure--diamond {
+  --gl-figure-w: calc(var(--gl-figure-size) * 0.78);
+  --gl-figure-h: calc(var(--gl-figure-size) * 0.78);
+  transform: rotate(45deg);
+  border-radius: 8%;
+}
+
+.gl-shape-figure--triangle,
+.gl-shape-figure--pentagon,
+.gl-shape-figure--hexagon,
+.gl-shape-figure--octagon,
+.gl-shape-figure--star,
+.gl-shape-figure--heart,
+.gl-shape-figure--parallelogram,
+.gl-shape-figure--trapezoid {
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18));
+}
+
+.gl-shape-figure--triangle {
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+
+.gl-shape-figure--pentagon {
+  clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+}
+
+.gl-shape-figure--hexagon {
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+.gl-shape-figure--octagon {
+  clip-path: polygon(
+    30% 0%, 70% 0%, 100% 30%, 100% 70%,
+    70% 100%, 30% 100%, 0% 70%, 0% 30%
+  );
+}
+
+.gl-shape-figure--star {
+  clip-path: polygon(
+    50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%,
+    50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%
+  );
+}
+
+.gl-shape-figure--heart {
+  /* Normalised heart polygon — a 12-vertex approximation that scales
+     correctly at any size (vanilla used a 200x200 absolute clip-path
+     which broke at smaller sizes). */
+  clip-path: polygon(
+    50% 100%,
+    20% 78%, 4% 56%, 0% 36%, 8% 16%, 28% 8%, 50% 26%,
+    72% 8%, 92% 16%, 100% 36%, 96% 56%, 80% 78%
+  );
+}
+
+.gl-shape-figure--parallelogram {
+  --gl-figure-w: calc(var(--gl-figure-size) * 1.4);
+  clip-path: polygon(20% 0%, 100% 0%, 80% 100%, 0% 100%);
+}
+
+.gl-shape-figure--trapezoid {
+  --gl-figure-w: calc(var(--gl-figure-size) * 1.4);
+  clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+}
+
+.gl-shape-figure--crescent {
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(
+    circle at 70% 50%,
+    transparent 50%,
+    black 51%
+  );
+  mask-image: radial-gradient(
+    circle at 70% 50%,
+    transparent 50%,
+    black 51%
+  );
+}

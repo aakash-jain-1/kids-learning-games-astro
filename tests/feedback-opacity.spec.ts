@@ -47,6 +47,7 @@ const GAMES: readonly GameSpec[] = [
   { slug: 'feeling-friends', option: '.ff-tile', prefix: 'ff-tile' },
   { slug: 'opposites-friends', option: '.of-tile', prefix: 'of-tile' },
   { slug: 'rhyme-time', option: '.rt-tile', prefix: 'rt-tile' },
+  { slug: 'shape-friends', option: '.sh-tile', prefix: 'sh-tile' },
   { slug: 'letter-friends', option: '.lf-tile', prefix: 'lf-tile' },
   { slug: 'sound-friends', option: '.sf-tile', prefix: 'sf-tile' },
   { slug: 'week-friends', option: '.week-opt', prefix: 'week-opt' },

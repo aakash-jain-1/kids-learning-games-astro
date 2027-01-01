@@ -136,6 +136,10 @@ import {
   STATS_KEY as MEMORY_MATCH_KEY,
   loadMemoryMatchStats,
 } from '@/data/memory-match';
+import {
+  STATS_KEY as SHAPE_FRIENDS_KEY,
+  loadShapeFriendsStats,
+} from '@/data/shape-friends';
 
 import { loadQuizState } from '@/lib/quiz';
 import { loadLearned } from '@/lib/progress';
@@ -533,6 +537,15 @@ export const STATS_REGISTRY: readonly StatsRegistryEntry[] = [
     family: 'preschool-math',
     load: loadNumberBondStats,
   }),
+  preschoolStatsEntry({
+    id: 'shape-friends',
+    title: 'Shape Friends',
+    emoji: '🔷',
+    hrefPath: 'games/shape-friends-game',
+    storageKey: SHAPE_FRIENDS_KEY,
+    family: 'preschool-math',
+    load: loadShapeFriendsStats,
+  }),
 
   // Family A2 — preschool-literacy
   preschoolStatsEntry({
@@ -749,7 +762,7 @@ export const STATS_REGISTRY: readonly StatsRegistryEntry[] = [
 
 /** Human-readable family headers shown above each section on `/stats`. */
 export const FAMILY_LABELS: Readonly<Record<StatsFamily, string>> = {
-  'preschool-math': 'Preschool math (cardinality + pattern)',
+  'preschool-math': 'Preschool math (cardinality + pattern + shapes)',
   'preschool-literacy': 'Preschool literacy (letters + sounds + rhyme)',
   'preschool-cognitive': 'Preschool thinking (sorting + sequencing)',
   'preschool-social': 'Preschool feelings (naming + coping)',

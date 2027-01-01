@@ -41,6 +41,7 @@ const GAMES: readonly Game[] = [
   { slug: 'opposites-friends', option: '.of-tile', total: 20 },
   { slug: 'week-friends', option: '.week-opt', total: 6 },
   { slug: 'wheres-teddy', option: '.wt-scene', total: 25 },
+  { slug: 'shape-friends', option: '.sh-tile', total: 14 },
 ];
 
 const PROGRESS = '[id$="ProgressText"]';

@@ -57,6 +57,7 @@ const GAMES: Game[] = [
   { slug: 'feeling-friends', option: '.ff-tile' },
   { slug: 'opposites-friends', option: '.of-tile' },
   { slug: 'rhyme-time', option: '.rt-tile' },
+  { slug: 'shape-friends', option: '.sh-tile' },
   { slug: 'wheres-teddy', option: '.wt-scene' },
   { slug: 'counting-friends', option: '.cf-opt' },
   { slug: 'magnitude-comparison', option: '.mf-group' },

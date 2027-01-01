@@ -1,0 +1,501 @@
+---
+import StoryLayout from '@/layouts/StoryLayout.astro';
+import GameControls from '@/components/GameControls.astro';
+import ChapterBreak from '@/components/ChapterBreak.astro';
+import '@/styles/shape-figures.css';
+import '@/styles/shape-friends.css';
+
+import {
+  generateRun,
+  lookupShape,
+  buildNarration,
+  TOTAL_ROUNDS,
+} from '@/data/shape-friends';
+
+const title = 'Shape Friends — Kids Learning Games';
+const description =
+  'A shape-recognition game for ages 3–4. "Find the circle!" Three big pure-CSS shapes with audio narration, visual clues, guided correction, and no scoring. Every one of the 14 shapes appears once across two short parts.';
+
+const SSR_FIRST_ROUND = generateRun(() => 0.42)[0]!;
+const ssrTarget = lookupShape(SSR_FIRST_ROUND.target);
+const ssrTiles = SSR_FIRST_ROUND.tiles.map((id) => lookupShape(id));
+const ssrNarration = buildNarration(SSR_FIRST_ROUND);
+---
+
+<StoryLayout
+  title={title}
+  description={description}
+  themeColor="#c026d3"
+  theme="shapefriends"
+>
+  <main class="sh-shell" aria-label="Shape Friends game">
+    <header class="sh-header">
+      <h1 class="sh-title">
+        <span aria-hidden="true">🔷</span>
+        <span>Shape Friends</span>
+      </h1>
+
+      <div class="sh-header-right" style="display: flex; gap: 10px; align-items: center;">
+        <span
+          class="sh-progress-pill"
+          id="shProgressPill"
+          aria-label={`Round 1 of ${TOTAL_ROUNDS}`}
+        >
+          <span id="shProgressText">1 / {TOTAL_ROUNDS}</span>
+          <span class="sh-progress-bar" aria-hidden="true">
+            <span class="sh-progress-fill" id="shProgressFill"></span>
+          </span>
+        </span>
+        <GameControls />
+      </div>
+    </header>
+
+    <section
+      class="sh-stage"
+      id="shStage"
+      data-scene={SSR_FIRST_ROUND.theme}
+      data-target={SSR_FIRST_ROUND.target}
+      aria-label="Shape Friends scene"
+    >
+      <button
+        type="button"
+        class="sh-prompt"
+        id="shPrompt"
+        aria-label={`${ssrNarration.intro} Tap to hear it again.`}
+      >
+        <span class="sh-prompt-kicker" aria-hidden="true">Find the</span>
+        <span class="sh-prompt-text" id="shPromptText" aria-hidden="true">
+          {ssrTarget.name}
+        </span>
+        <span class="sh-prompt-clue" id="shPromptClue" aria-hidden="true">
+          {ssrTarget.clue}
+        </span>
+      </button>
+
+      <div
+        class="sh-caption"
+        id="shCaption"
+        role="status"
+        aria-live="polite"
+      >
+        {ssrNarration.intro}
+      </div>
+
+      <div class="sh-tiles" aria-label="Three shapes — tap the one named above">
+        {
+          ssrTiles.map((shape, idx) => (
+            <button
+              type="button"
+              class="sh-tile"
+              id={`shTile${idx}`}
+              data-i={idx}
+              data-shape={shape.id}
+              style={`--sh-i: ${idx * 0.1}s`}
+              aria-label={`Shape ${idx + 1} — ${shape.name}`}
+            >
+              <span class="sh-figure-wrap" aria-hidden="true">
+                <span class={`gl-shape-figure gl-shape-figure--${shape.cssClass}`}></span>
+              </span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <footer class="sh-footer">
+      <button type="button" class="sh-action" id="shReplayBtn" aria-label="Hear the question again">
+        🔊 Say it again
+      </button>
+      <button type="button" class="sh-action sh-action--primary" id="shNextBtn" aria-label="Next round" disabled>
+        Next round →
+      </button>
+    </footer>
+
+    <div class="sh-done" id="shDone" role="dialog" aria-live="polite" aria-labelledby="shDoneTitle">
+      <div class="sh-done-card">
+        <div class="sh-done-emoji" aria-hidden="true">🔷</div>
+        <h2 class="sh-done-title" id="shDoneTitle">Great spotting!</h2>
+        <p class="sh-done-text" id="shDoneText">
+          You found all {TOTAL_ROUNDS} shapes today!
+        </p>
+        <div class="sh-done-actions">
+          <button type="button" class="sh-action sh-action--primary" id="shPlayAgainBtn">
+            ▶ Play again
+          </button>
+          <a class="sh-action" href={import.meta.env.BASE_URL}>
+            🏠 Home
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <ChapterBreak total={TOTAL_ROUNDS} />
+  </main>
+</StoryLayout>
+
+<script>
+  import { playTap, playCorrect, playWrong } from '@/lib/audio';
+  import { speak, cancelSpeech, isSpeechSupported, onFirstGesture } from '@/lib/speech';
+  import { launchConfetti } from '@/lib/achievements';
+  import { getSettings } from '@/lib/settings';
+  import {
+    generateRun,
+    buildNarration,
+    lookupShape,
+    loadShapeFriendsStats,
+    saveShapeFriendsStats,
+    TOTAL_ROUNDS,
+    type ShapeRound,
+    type ShapeId,
+    type RoundNarration,
+    type PreschoolTheme,
+  } from '@/data/shape-friends';
+  import { recordPlay, todayLocal } from '@/lib/retention';
+  import { loadRun, saveRun, clearRun, listenForReset } from '@/lib/run-state';
+  import { mountChapterBreak } from '@/lib/chapters';
+
+  const RUN_KEY = 'shape_friends_run_v1';
+  const GAME_ID = 'shape-friends';
+  const SH_COLORS = ['#c026d3', '#a855f7', '#3b82f6', '#f59e0b', '#34d399'];
+
+  const readSSRRound = (): ShapeRound => {
+    const stageEl = document.getElementById('shStage');
+    if (!stageEl) return generateRun()[0]!;
+
+    const themeKey = (stageEl.dataset.scene ?? 'pond') as PreschoolTheme;
+    const target = stageEl.dataset.target as ShapeId | undefined;
+    const tileEls = [
+      document.getElementById('shTile0'),
+      document.getElementById('shTile1'),
+      document.getElementById('shTile2'),
+    ];
+    if (!target || tileEls.some((el) => !el)) return generateRun()[0]!;
+
+    const tiles = tileEls.map((el) => el!.dataset.shape as ShapeId) as [
+      ShapeId,
+      ShapeId,
+      ShapeId,
+    ];
+    const correctIndex = tiles.indexOf(target);
+    if (correctIndex < 0 || correctIndex > 2) return generateRun()[0]!;
+
+    return {
+      target,
+      tiles,
+      correctIndex: correctIndex as 0 | 1 | 2,
+      tier: 0,
+      theme: themeKey,
+    };
+  };
+
+  const buildRun = (): ShapeRound[] => {
+    const first = readSSRRound();
+    const run = generateRun(Math.random, first.target);
+    return run[0]?.target === first.target
+      ? [first, ...run.slice(1)]
+      : [first, ...run.filter((r) => r.target !== first.target)];
+  };
+
+  let run: ShapeRound[] = buildRun();
+  let roundIdx = 0;
+
+  const resumed = loadRun<ShapeRound>(RUN_KEY, TOTAL_ROUNDS);
+  if (resumed) {
+    run = resumed.run;
+    roundIdx = resumed.idx;
+  }
+  listenForReset();
+
+  let answered = false;
+  let currentNarration: RoundNarration | null = null;
+  let lastPostAnswerText = '';
+
+  const stage = document.getElementById('shStage') as HTMLElement;
+  const promptEl = document.getElementById('shPrompt') as HTMLButtonElement;
+  const promptText = document.getElementById('shPromptText') as HTMLElement;
+  const promptClue = document.getElementById('shPromptClue') as HTMLElement;
+  const captionEl = document.getElementById('shCaption') as HTMLElement;
+  const tileEls = [
+    document.getElementById('shTile0') as HTMLButtonElement,
+    document.getElementById('shTile1') as HTMLButtonElement,
+    document.getElementById('shTile2') as HTMLButtonElement,
+  ];
+  const progressText = document.getElementById('shProgressText') as HTMLElement;
+  const progressFill = document.getElementById('shProgressFill') as HTMLElement;
+  const progressPill = document.getElementById('shProgressPill') as HTMLElement;
+  const replayBtn = document.getElementById('shReplayBtn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('shNextBtn') as HTMLButtonElement;
+  const doneEl = document.getElementById('shDone') as HTMLElement;
+  const playAgainBtn = document.getElementById('shPlayAgainBtn') as HTMLButtonElement;
+
+  const narrate = (text: string, opts?: { onEnd?: () => void }): void => {
+    const onEnd = opts?.onEnd;
+    if (!isSpeechSupported() || !getSettings().sound) {
+      if (onEnd) setTimeout(onEnd, 600);
+      return;
+    }
+    let fired = false;
+    const wrap = (): void => {
+      if (fired) return;
+      fired = true;
+      onEnd?.();
+    };
+    const watchdogMs = Math.max(800, text.length * 100 + 600);
+    if (onEnd) setTimeout(wrap, watchdogMs);
+    speak(text, { rate: 0.85, pitch: 1.15, onEnd: onEnd ? wrap : undefined });
+  };
+
+  const setCaption = (text: string): void => {
+    captionEl.textContent = text;
+    captionEl.style.animation = 'none';
+    void captionEl.offsetWidth;
+    captionEl.style.removeProperty('animation');
+  };
+
+  const renderRound = (): void => {
+    const round = run[roundIdx]!;
+    const narration = buildNarration(round);
+    const target = lookupShape(round.target);
+
+    progressText.textContent = `${roundIdx + 1} / ${TOTAL_ROUNDS}`;
+    progressFill.style.width = `${((roundIdx + 1) / TOTAL_ROUNDS) * 100}%`;
+    progressPill.setAttribute('aria-label', `Round ${roundIdx + 1} of ${TOTAL_ROUNDS}`);
+
+    stage.dataset.scene = round.theme;
+    stage.dataset.target = round.target;
+
+    promptText.textContent = target.name;
+    promptClue.textContent = target.clue;
+    promptEl.setAttribute('aria-label', `${narration.intro} Tap to hear it again.`);
+
+    for (let g = 0; g < 3; g++) {
+      const shape = lookupShape(round.tiles[g]!);
+      const el = tileEls[g]!;
+      el.dataset.shape = shape.id;
+      el.style.setProperty('--sh-i', `${g * 0.1}s`);
+      el.setAttribute('aria-label', `Shape ${g + 1} — ${shape.name}`);
+      el.innerHTML =
+        `<span class="sh-figure-wrap" aria-hidden="true">` +
+        `<span class="gl-shape-figure gl-shape-figure--${shape.cssClass}"></span>` +
+        `</span>`;
+      el.disabled = false;
+      el.classList.remove('sh-tile--correct', 'sh-tile--reveal', 'sh-tile--wrong');
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.removeProperty('animation');
+    }
+
+    answered = false;
+    currentNarration = narration;
+    lastPostAnswerText = '';
+    nextBtn.disabled = true;
+    replayBtn.disabled = false;
+  };
+
+  const speakIntro = (): void => {
+    const intro = currentNarration?.intro;
+    if (!intro) return;
+    setCaption(intro);
+    narrate(intro);
+  };
+
+  const onTileTap = (idx: 0 | 1 | 2): void => {
+    if (answered) return;
+    const round = run[roundIdx]!;
+    playTap();
+
+    const tappedEl = tileEls[idx]!;
+    const correctEl = tileEls[round.correctIndex]!;
+    const tappedShape = round.tiles[idx]!;
+
+    if (idx === round.correctIndex) {
+      answered = true;
+      tappedEl.classList.add('sh-tile--correct');
+      for (const el of tileEls) el.disabled = true;
+      playCorrect();
+      cancelSpeech();
+      const correctText = currentNarration?.correct ?? 'Great!';
+      lastPostAnswerText = correctText;
+      setCaption(correctText);
+      narrate(correctText);
+      launchConfetti(SH_COLORS);
+      bumpStats(true);
+      nextBtn.disabled = false;
+    } else {
+      answered = true;
+      for (const el of tileEls) el.disabled = true;
+      tappedEl.classList.add('sh-tile--wrong');
+      playWrong();
+      cancelSpeech();
+      const rerunText = currentNarration?.rerun ?? 'Not that one.';
+      setCaption(rerunText);
+      narrate(rerunText, {
+        onEnd: () => {
+          const wrongText =
+            currentNarration?.wrongIs(tappedShape) ??
+            `That one is the ${lookupShape(tappedShape).name.toLowerCase()}.`;
+          setCaption(wrongText);
+          lastPostAnswerText = wrongText;
+          narrate(wrongText, {
+            onEnd: () => {
+              setTimeout(() => {
+                const revealText =
+                  currentNarration?.reveal ??
+                  `Here is the ${lookupShape(round.target).name.toLowerCase()}.`;
+                setCaption(revealText);
+                lastPostAnswerText = revealText;
+                correctEl.classList.add('sh-tile--reveal');
+                narrate(revealText, {
+                  onEnd: () => {
+                    bumpStats(false);
+                    nextBtn.disabled = false;
+                  },
+                });
+              }, 350);
+            },
+          });
+        },
+      });
+    }
+  };
+
+  const startRound = (): void => {
+    cancelSpeech();
+    renderRound();
+    requestAnimationFrame(() => speakIntro());
+  };
+
+  const bumpChapter = (): void => {
+    const stats = loadShapeFriendsStats();
+    saveShapeFriendsStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
+
+  const bumpStats = (correctFirstTry: boolean): void => {
+    const stats = loadShapeFriendsStats();
+    saveShapeFriendsStats({
+      ...stats,
+      rounds: stats.rounds + 1,
+      correctFirstTry: stats.correctFirstTry + (correctFirstTry ? 1 : 0),
+      lastPlayed: todayLocal(),
+    });
+    recordPlay(GAME_ID);
+  };
+
+  const chapterBreak = mountChapterBreak({
+    total: TOTAL_ROUNDS,
+    onContinue: () => startRound(),
+    narrate,
+    playTap,
+    onChapterDone: () => bumpChapter(),
+  });
+
+  const showRunComplete = (): void => {
+    clearRun(RUN_KEY);
+    cancelSpeech();
+    const stats = loadShapeFriendsStats();
+    saveShapeFriendsStats({
+      ...stats,
+      sessions: stats.sessions + 1,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+    recordPlay(GAME_ID);
+    doneEl.classList.add('sh-done--show');
+    launchConfetti(SH_COLORS);
+    narrate(`Great spotting! You found all ${TOTAL_ROUNDS} shapes today!`);
+  };
+
+  const onNext = (): void => {
+    playTap();
+    if (roundIdx >= TOTAL_ROUNDS - 1) {
+      showRunComplete();
+      return;
+    }
+    const justFinished = roundIdx;
+    roundIdx++;
+    saveRun(RUN_KEY, run, roundIdx);
+    if (chapterBreak.endsChapter(justFinished)) {
+      cancelSpeech();
+      chapterBreak.show(justFinished + 1);
+      return;
+    }
+    startRound();
+  };
+
+  const onPlayAgain = (): void => {
+    playTap();
+    doneEl.classList.remove('sh-done--show');
+    clearRun(RUN_KEY);
+    run = generateRun();
+    roundIdx = 0;
+    startRound();
+  };
+
+  for (const el of tileEls) {
+    el.addEventListener('click', () => {
+      if (el.disabled) return;
+      const idx = Number(el.dataset.i);
+      if (idx === 0 || idx === 1 || idx === 2) {
+        onTileTap(idx as 0 | 1 | 2);
+      }
+    });
+  }
+
+  const onReplay = (): void => {
+    playTap();
+    cancelSpeech();
+    if (!answered) {
+      speakIntro();
+      return;
+    }
+    const text = lastPostAnswerText || (currentNarration?.intro ?? '');
+    setCaption(text);
+    narrate(text);
+  };
+
+  promptEl.addEventListener('click', onReplay);
+  replayBtn.addEventListener('click', onReplay);
+  nextBtn.addEventListener('click', onNext);
+  playAgainBtn.addEventListener('click', onPlayAgain);
+
+  document.getElementById('btnSettings')?.addEventListener('click', () => {
+    playTap();
+    (window as unknown as { openSettings?: () => void }).openSettings?.();
+  });
+
+  document.getElementById('btnQuiz')?.addEventListener('click', () => {
+    playTap();
+    cancelSpeech();
+    speakIntro();
+  });
+
+  document.getElementById('btnStats')?.addEventListener('click', () => {
+    playTap();
+    const stats = loadShapeFriendsStats();
+    const ratio =
+      stats.rounds === 0
+        ? 0
+        : Math.round((stats.correctFirstTry / stats.rounds) * 100);
+    const lines = [
+      `🔷 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
+      `🌟 Rounds played: ${stats.rounds}`,
+      `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
+      stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',
+    ];
+    alert(lines.join('\n'));
+  });
+
+  currentNarration = buildNarration(run[0]!);
+  progressText.textContent = `1 / ${TOTAL_ROUNDS}`;
+  progressFill.style.width = `${(1 / TOTAL_ROUNDS) * 100}%`;
+  progressPill.setAttribute('aria-label', `Round 1 of ${TOTAL_ROUNDS}`);
+
+  if (resumed) renderRound();
+
+  onFirstGesture(() => speakIntro(), { asksFirst: '.sh-tile' });
+</script>

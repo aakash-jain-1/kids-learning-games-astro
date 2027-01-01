@@ -38,6 +38,7 @@ const SCENE_GAMES = [
   'opposites-friends',
   'pattern-sequences',
   'rhyme-time',
+  'shape-friends',
   'sorting-friends',
   'sound-friends',
   'week-friends',

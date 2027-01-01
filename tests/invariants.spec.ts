@@ -49,6 +49,7 @@ const GAMES: readonly Game[] = [
   { slug: 'feeling-friends', option: '.ff-tile' },
   { slug: 'opposites-friends', option: '.of-tile' },
   { slug: 'rhyme-time', option: '.rt-tile' },
+  { slug: 'shape-friends', option: '.sh-tile' },
   { slug: 'letter-friends', option: '.lf-tile' },
   { slug: 'sound-friends', option: '.sf-tile' },
   { slug: 'week-friends', option: '.week-opt' },
