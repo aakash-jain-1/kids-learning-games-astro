@@ -417,7 +417,24 @@ before deciding.
 
 ## Changelog
 
-### 2027-01-01 (latest) — feat(games): Shape Friends — 30th game, preschool geometry with shared CSS shapes
+### 2027-01-01 (latest) — fix(a11y): idle grid filter pills now clear WCAG AA across all 7 themes
+
+Closed the open grid filter-pill debt item. Only `colors` had overridden
+`--gl-cat-idle-*`; measuring rendered pixels across all 7 GridLayout games
+showed even the default `alphabets` purple-blue gradient was only **2.87:1**,
+and Numbers, Shapes, Animals, Birds, and Hindi still inherited
+white-on-translucent-white over pale/mid-saturation gradients (Hindi's cream
+band was worst).
+
+- Updated `src/styles/grid.css`: light mode now uses frosted white pills with
+  each theme's deep ink colour across `alphabets` (default `body.grid`),
+  `numbers`, `shapes`, `animals`, `birds`, and `hindi` (`colors` already
+  cleared AA). Consolidated the white dark-mode reset into `body.dark-mode.grid`
+  so all 7 themes restore dark-mode pills from one place.
+- Added `tests/grid-pills.spec.ts` measuring every idle `.cat-btn` from
+  rendered pixels in both light and dark modes against WCAG AA (4.5:1).
+
+### 2027-01-01 — feat(games): Shape Friends — 30th game, preschool geometry with shared CSS shapes
 
 Closes the gap between browsing the 14 pure-CSS shapes in `/games/shapes-game`
 and actively recognizing them. "Find the triangle!" shows the target shape name

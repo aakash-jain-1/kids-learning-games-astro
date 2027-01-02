@@ -1079,12 +1079,10 @@ this family stays at one for now.)
     place in the app that *does* keep a score, so "corrected, then move on"
     needs a product decision before it can be ported, not just a stylesheet
     edit.
-  - **Grid filter pills are white-on-translucent-white** (`.cat-btn` in
-    `global.css`). Fixed for the `colors` theme on 2026-08-22 via the new
-    `--gl-cat-idle-*` tokens; the same override is still owed to Animals,
-    Birds, Hindi, Numbers and Shapes, where the idle pills are the least
-    readable thing on the page (Hindi's worst — the gradient goes cream
-    behind them). Tokens exist, so each is a four-line block.
+  - **Grid filter pills contrast** — **closed 2027-01-01.** Frosted light-mode
+    idle pills with deep theme ink now cover all 7 GridLayout games (including
+    `alphabets`, which measured 2.87:1 before the fix), with a single dark-mode
+    reset in `body.dark-mode.grid`; held by `tests/grid-pills.spec.ts` (4.5:1).
   - **A rule restated per-site is a rule with nothing holding it.** The
     lesson from §5 rule 8, and worth applying to any *new* rule: if it ends up
     asserted in a comment in every game that implements it, it will drift, and

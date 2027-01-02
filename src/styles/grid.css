@@ -59,11 +59,14 @@ body.grid {
   --gl-cat-glow: rgba(76, 175, 80, 0.45);
 
   /* Idle (non-active) filter pill. Global `.cat-btn` is white-on-
-     translucent-white, which vanishes on themes with a pale page. */
-  --gl-cat-idle-bg: rgba(255, 255, 255, 0.1);
-  --gl-cat-idle-border: rgba(255, 255, 255, 0.18);
-  --gl-cat-idle-color: rgba(255, 255, 255, 0.75);
-  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.22);
+     translucent-white, which measures under 3:1 even on the default
+     purple-blue gradient and disappears on paler themes. Use a soft
+     frosted chip with deep theme ink in light mode; `body.dark-mode.grid`
+     restores white pills across all seven themes. */
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.82);
+  --gl-cat-idle-border: rgba(59, 26, 90, 0.24);
+  --gl-cat-idle-color: #3b1a5a;
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.94);
 
   --gl-detail-bg: rgba(255, 255, 255, 0.95);
   --gl-detail-bg-dark: rgba(26, 18, 40, 0.92);
@@ -978,6 +981,10 @@ body.grid[data-theme='numbers'] {
      against it and only reads because of the title shadow. */
   --gl-title-color: #04304f;
   --gl-subtitle-color: #04304fcc;
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.78);
+  --gl-cat-idle-border: rgba(4, 48, 79, 0.25);
+  --gl-cat-idle-color: #04304f;
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.92);
   --gl-bg: linear-gradient(135deg, #4facfe 0%, #00d2c4 100%);
 
   --quiz-heading: #00838f;
@@ -1030,6 +1037,10 @@ body.grid[data-theme='shapes'] {
      against it and only reads because of the title shadow. */
   --gl-title-color: #5c0a3a;
   --gl-subtitle-color: #5c0a3acc;
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.78);
+  --gl-cat-idle-border: rgba(92, 10, 58, 0.25);
+  --gl-cat-idle-color: #5c0a3a;
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.92);
   --gl-bg: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
 
   --quiz-heading: #6a1b9a;
@@ -1076,6 +1087,10 @@ body.grid[data-theme='animals'] {
      against it and only reads because of the title shadow. */
   --gl-title-color: #04333f;
   --gl-subtitle-color: #04333fcc;
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.78);
+  --gl-cat-idle-border: rgba(4, 51, 63, 0.25);
+  --gl-cat-idle-color: #04333f;
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.92);
   --gl-bg: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
 
   --quiz-heading: #185a9d;
@@ -1125,6 +1140,10 @@ body.grid[data-theme='birds'] {
      against it and only reads because of the title shadow. */
   --gl-title-color: #5c1226;
   --gl-subtitle-color: #5c1226cc;
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.78);
+  --gl-cat-idle-border: rgba(92, 18, 38, 0.25);
+  --gl-cat-idle-color: #5c1226;
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.92);
   --gl-bg: linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%);
 
   --quiz-heading: #c41e58;
@@ -1175,6 +1194,10 @@ body.grid[data-theme='hindi'] {
      against it and only reads because of the title shadow. */
   --gl-title-color: #6b2c00;
   --gl-subtitle-color: #6b2c00cc;
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.82);
+  --gl-cat-idle-border: rgba(107, 44, 0, 0.26);
+  --gl-cat-idle-color: #5c2600;
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.94);
   --gl-bg: linear-gradient(135deg, #ff9933 0%, #fff4e6 50%, #138808 100%);
 
   --quiz-heading: #cc5500;
@@ -1232,6 +1255,10 @@ body.grid[data-theme='hindi'] {
 /* -- Dark mode -- */
 body.dark-mode.grid {
   --gl-bg: linear-gradient(160deg, #15051a 0%, #2a0a2e 50%, #3a0e3e 100%);
+  --gl-cat-idle-bg: rgba(255, 255, 255, 0.12);
+  --gl-cat-idle-border: rgba(255, 255, 255, 0.22);
+  --gl-cat-idle-color: rgba(255, 255, 255, 0.9);
+  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.22);
   --gl-tile-bg: linear-gradient(145deg, #2a1f3a, #1a1328);
   --gl-tile-bg-hover: linear-gradient(145deg, #3a2f4a, #2a1f3a);
   --gl-tile-bg-learned: linear-gradient(145deg, #2e7d32, #1b5e20);
@@ -1269,10 +1296,6 @@ body.dark-mode.grid[data-theme='colors'] {
   --gl-subtitle-color: rgba(255, 255, 255, 0.85);
   --gl-progress-bg: rgba(255, 255, 255, 0.18);
   --gl-progress-color: #ffffff;
-  --gl-cat-idle-bg: rgba(255, 255, 255, 0.1);
-  --gl-cat-idle-border: rgba(255, 255, 255, 0.18);
-  --gl-cat-idle-color: rgba(255, 255, 255, 0.75);
-  --gl-cat-idle-bg-hover: rgba(255, 255, 255, 0.22);
   --gl-detail-bg: rgba(26, 13, 36, 0.95);
   --gl-detail-border: rgba(255, 139, 84, 0.35);
   --gl-detail-letter-color: #ffd2c2;
