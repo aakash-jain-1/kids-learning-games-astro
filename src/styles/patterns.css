@@ -213,6 +213,10 @@ body.story[data-theme='patterns'] .ps-sequence {
 }
 
 body.story[data-theme='patterns'] .ps-circle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 56px;
   height: 56px;
   border-radius: 50%;
@@ -224,6 +228,62 @@ body.story[data-theme='patterns'] .ps-circle {
      the triad's nfFlyIn. */
   animation: psFlyIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   animation-delay: var(--ps-i, 0s);
+}
+
+/* Colour-blindness support (§5 rule 16 follow-up): every colour also carries
+   a distinct pure-CSS geometric mark inside the disc so the puzzle itself is
+   playable without relying on hue — critical for red vs green. Using
+   clip-path keeps the four shapes font-independent across every OS.
+     - red    → ★ star     (white mark)
+     - blue   → ◆ diamond  (white mark)
+     - yellow → ■ square   (dark ink mark — white vanishes on yellow)
+     - green  → ▲ triangle (white mark) */
+body.story[data-theme='patterns'] .ps-circle::after,
+body.story[data-theme='patterns'] .ps-opt-disc::after,
+body.story[data-theme='patterns'] .ps-slot.ps-slot--reveal::after {
+  content: '';
+  position: absolute;
+  width: 50%;
+  height: 50%;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+body.story[data-theme='patterns'] .ps-circle[data-color='red']::after,
+body.story[data-theme='patterns'] .ps-opt[data-color='red'] .ps-opt-disc::after,
+body.story[data-theme='patterns'] .ps-slot.ps-slot--reveal[data-reveal-color='red']::after {
+  width: 56%;
+  height: 56%;
+  clip-path: polygon(
+    50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%,
+    50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%
+  );
+}
+
+body.story[data-theme='patterns'] .ps-circle[data-color='blue']::after,
+body.story[data-theme='patterns'] .ps-opt[data-color='blue'] .ps-opt-disc::after,
+body.story[data-theme='patterns'] .ps-slot.ps-slot--reveal[data-reveal-color='blue']::after {
+  width: 52%;
+  height: 52%;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+body.story[data-theme='patterns'] .ps-circle[data-color='yellow']::after,
+body.story[data-theme='patterns'] .ps-opt[data-color='yellow'] .ps-opt-disc::after,
+body.story[data-theme='patterns'] .ps-slot.ps-slot--reveal[data-reveal-color='yellow']::after {
+  width: 40%;
+  height: 40%;
+  border-radius: 3px;
+  background: #2a2000;
+}
+
+body.story[data-theme='patterns'] .ps-circle[data-color='green']::after,
+body.story[data-theme='patterns'] .ps-opt[data-color='green'] .ps-opt-disc::after,
+body.story[data-theme='patterns'] .ps-slot.ps-slot--reveal[data-reveal-color='green']::after {
+  width: 52%;
+  height: 48%;
+  transform: translateY(-4%);
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
 }
 
 /* Color tints applied by data-color attribute. CurrentColor on the
@@ -253,6 +313,7 @@ body.story[data-theme='patterns'] .ps-circle.ps-circle--pulse {
    correct color after the wrong-tap walk-through completes (via
    .ps-slot--reveal). */
 body.story[data-theme='patterns'] .ps-slot {
+  position: relative;
   width: 56px;
   height: 56px;
   border-radius: 50%;
@@ -336,6 +397,10 @@ body.story[data-theme='patterns'] .ps-opt:disabled {
 }
 
 body.story[data-theme='patterns'] .ps-opt-disc {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 64px;
   height: 64px;
   border-radius: 50%;

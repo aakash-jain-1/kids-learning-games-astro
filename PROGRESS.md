@@ -417,7 +417,22 @@ before deciding.
 
 ## Changelog
 
-### 2027-01-01 (latest) — fix(a11y): idle grid filter pills now clear WCAG AA across all 7 themes
+### 2027-01-02 (latest) — fix(a11y): Pattern Sequences works without colour vision (§5 rule 16)
+
+Right/wrong feedback on Pattern Sequences already passed colour-independence,
+but the puzzle itself used bare coloured circles — leaving red-green
+colour-blind children unable to tell red from green.
+
+- Added pure-CSS `::after` geometric marks inside every `.ps-circle`,
+  `.ps-opt-disc`, and revealed `.ps-slot--reveal` in `src/styles/patterns.css`:
+  **red = star** (white), **blue = diamond** (white), **yellow = square**
+  (dark `#2a2000` ink for contrast on yellow), and **green = triangle**
+  (white). Pure `clip-path` keeps rendering font-independent across every OS
+  with zero DOM changes.
+- Added a guard in `tests/patterns.spec.ts` verifying all four colours render
+  distinct `::after` shape signatures and yellow uses dark ink.
+
+### 2027-01-01 — fix(a11y): idle grid filter pills now clear WCAG AA across all 7 themes
 
 Closed the open grid filter-pill debt item. Only `colors` had overridden
 `--gl-cat-idle-*`; measuring rendered pixels across all 7 GridLayout games

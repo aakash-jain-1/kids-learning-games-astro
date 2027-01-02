@@ -625,11 +625,11 @@ data file + a layout-specific themed CSS block. A parent dashboard lives at
     whole-tile average. What works is the *fraction of pixels differing
     strongly* in luminance: 0.22–0.55% with the badge, exactly 0.00% without.
 
-    **Still open:** Pattern Sequences asks the child to continue a sequence of
-    *coloured circles* (red, blue, green). The badge fixes its feedback, but
-    the puzzle itself is a colour-discrimination task, so a red-green
-    colour-blind child cannot play it at all. The standard fix is a shape or
-    pattern inside each circle. That is a content decision, not a defect.
+    **Closed 2027-01-02:** Pattern Sequences now renders a distinct pure-CSS
+    shape mark inside each coloured disc (red = star, blue = diamond,
+    yellow = dark square, green = triangle) via `::after` `clip-path` so the
+    puzzle itself is playable without hue discrimination; guarded by
+    `tests/patterns.spec.ts`.
 
 17. **Answering ends the round's script.** A round is narrated as a chain —
     Counting Friends does `intro → gap → addition → gap → question`, each step

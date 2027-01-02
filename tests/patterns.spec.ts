@@ -266,4 +266,34 @@ test.describe('pattern sequences (preschool pattern recognition)', () => {
     await expect(card).toHaveCount(1);
     await expect(card).toContainText('Pattern Sequences');
   });
+
+  test('every pattern colour renders a distinct non-hue shape mark (§5 rule 16)', async ({ page }) => {
+    const shapes = await page.evaluate(() => {
+      const colors = ['red', 'blue', 'yellow', 'green'] as const;
+      const sample = document.querySelector('#psSequence .ps-circle') as HTMLElement;
+      const orig = sample.getAttribute('data-color');
+      const seen = colors.map((c) => {
+        sample.setAttribute('data-color', c);
+        const cs = getComputedStyle(sample, '::after');
+        return {
+          color: c,
+          content: cs.content,
+          clipPath: cs.clipPath,
+          borderRadius: cs.borderRadius,
+          bg: cs.backgroundColor,
+        };
+      });
+      if (orig) sample.setAttribute('data-color', orig);
+      return seen;
+    });
+
+    for (const s of shapes) {
+      expect(s.content, `${s.color} should render a ::after mark`).not.toBe('none');
+    }
+    const signatures = shapes.map((s) => `${s.clipPath}|${s.borderRadius}`);
+    expect(new Set(signatures).size).toBe(4);
+    // Yellow uses dark ink so its square mark stays legible on the bright disc.
+    const yellow = shapes.find((s) => s.color === 'yellow')!;
+    expect(yellow.bg).not.toBe('rgb(255, 255, 255)');
+  });
 });
