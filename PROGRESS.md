@@ -417,7 +417,18 @@ before deciding.
 
 ## Changelog
 
-### 2027-01-02 (latest) — fix(a11y): Pattern Sequences works without colour vision (§5 rule 16)
+### 2027-01-02 (latest) — chore(nav,docs,ci): sync GameNav (30 games), refresh README, bump Actions to v7
+
+- Added the 12 missing preschool games to `src/components/GameNav.astro` so
+  all 30 games are reachable from the shared top navigation bar.
+- Updated `README.md`'s `"What's shipped, and what's next"` section from the
+  stale 25-game / 2-of-6-arc snapshot to 30 live games across 7 `/stats`
+  families, linking Shape Friends, chapters, and the accessibility fixes.
+- Bumped `actions/checkout`, `actions/setup-node`, and `actions/upload-artifact`
+  from `@v4` to `@v7` in `.github/workflows/deploy.yml` and `test.yml` to clear
+  the Node.js 20 deprecation warnings.
+
+### 2027-01-02 — fix(a11y): Pattern Sequences works without colour vision (§5 rule 16)
 
 Right/wrong feedback on Pattern Sequences already passed colour-independence,
 but the puzzle itself used bare coloured circles — leaving red-green

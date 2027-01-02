@@ -27,33 +27,26 @@ All three layouts share the same head/meta, PWA wiring, nav, settings modal, bui
 
 ## What's shipped, and what's next
 
-**25 games are live.** The prose above and below predates the preschool arc and
-undercounts — [PROGRESS.md](./PROGRESS.md) and
-[`src/data/stats-registry.ts`](./src/data/stats-registry.ts) are authoritative on
-the game count and the `/stats` families.
+**30 games are live** across **three shared layouts** and **seven `/stats` families**
+(13 vanilla ports + 17 feature-driven preschool games). The prose above and
+below originated during the initial POC and undercounts — [PROGRESS.md](./PROGRESS.md)
+and [`src/data/stats-registry.ts`](./src/data/stats-registry.ts) are authoritative
+on the game count, families, and design history.
 
 | Where to look | What it holds |
 |---|---|
-| [docs/GAME-DESIGNS-2026-08.md](./docs/GAME-DESIGNS-2026-08.md) | **The current six-game arc**, approved 2026-08-17. Full pre-build spec per game: mechanic, content, session shape, storage key, theme, stats family. |
-| [ROADMAP.md](./ROADMAP.md) | Every candidate game ranked by payoff for a 3-year-old, against early-learning standards, plus a domain-coverage snapshot showing which gaps are still open. |
+| [docs/GAME-DESIGNS-2026-08.md](./docs/GAME-DESIGNS-2026-08.md) | The six-game August 2026 arc (**6 of 6 shipped**). |
+| [ROADMAP.md](./ROADMAP.md) | Early-learning domain coverage, shipped candidates, and parked enhancements (T9 MP3 narration, Letter Friends v2, broader a11y). |
 | [PROGRESS.md](./PROGRESS.md) | Append-only changelog — what actually landed, and why each design decision went the way it did. Large; grep it by date heading. |
-| [CONTEXT.md](./CONTEXT.md) | Fast orientation map for a new contributor or agent: stack, conventions, storage keys, current state. |
+| [CONTEXT.md](./CONTEXT.md) | Fast orientation map for a new contributor or agent: stack, §5 rules, storage keys, current state. |
 
-The six-game arc stands at **2 shipped, 4 queued**. In build order (ascending
-risk, not payoff rank):
+Recent highlights:
 
-1. **Animal Sounds** — shipped 2026-08-17. "Who says moo?" — a real recording
-   plays, tap the animal that makes it. 17 of 18 calls are vendored CC0/PD/CC-BY
-   audio.
-2. **Feeling Friends** — shipped 2026-08-17. "Show me sad" over three faces, then
-   later rounds swap to a situation ("her ice cream fell on the ground") so the
-   child infers the feeling rather than just recognising it. Opened the
-   `preschool-social` stats family.
-3. **Opposites Friends** — next. "Big — which one is small?" over 10 clean pairs.
-4. **Rhyme Time** — "What rhymes with cat?" Audio-first phonological awareness.
-5. **Where's Teddy?** — spatial and positional words (in / on / under / behind).
-6. **Memory Match** — flip cards to find pairs; working memory, and a new
-   mechanic for this repo.
+1. **Animal Sounds** & **Feeling Friends** (2026-08-17) — real vendored animal calls (now 27) and the `preschool-social` stats family with vendored Fluent faces.
+2. **Opposites Friends**, **Rhyme Time**, **Where's Teddy?** (2026-08-22) & **Memory Match** (2026-08-23) — completed the six-game August arc.
+3. **Full runs + chapters** (2026-08-22–25) — finite-set games play every item once, save progress via `lib/run-state.ts`, pause in 5–7 round chapters via `lib/chapters.ts`, and report "Parts finished" on `/stats`.
+4. **Shape Friends** (2027-01-01) — 30th game (`preschool-math`), reusing the 14 pure-CSS shapes extracted into `src/styles/shape-figures.css` with zero external images.
+5. **Accessibility sweeps** (2026-08–2027-01) — WCAG AA idle grid filter pills across all 7 themes (`tests/grid-pills.spec.ts`) and pure-CSS non-hue shape marks in Pattern Sequences so it works without colour vision.
 
 ## What this POC demonstrates
 
