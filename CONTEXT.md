@@ -153,7 +153,7 @@
 An **Astro + TypeScript + `@vite-pwa/astro` (Workbox)** static PWA of
 educational mini-games for young children. It began as a proof-of-concept
 migration of the vanilla HTML/CSS/JS `kids-learning-games` repo and is now a
-feature-driven project in its own right. **30 games** ship across **three
+feature-driven project in its own right. **31 games** ship across **three
 shared layouts**, deployed to GitHub Pages at
 `https://aakash-jain-1.github.io/kids-learning-games-astro/`. Zero-JS-by-default
 static output; only interactive islands ship JavaScript.
@@ -239,7 +239,7 @@ static output; only interactive islands ship JavaScript.
   *extraction* has stalled hard on this machine before, which is why the
   hatch exists.) CI never sets it — Linux runners use bundled Chromium.
 
-## 4. The 30 games & three layouts
+## 4. The 31 games & three layouts
 
 - **`GridLayout.astro`** — foundational-set games (scan a fixed chart, tap to
   hear): Alphabets, Numbers, Colors, Shapes, Animals, Birds, Hindi (7).
@@ -251,7 +251,7 @@ static output; only interactive islands ship JavaScript.
   Pattern Sequences, Number Bond Pop, Shape Friends (6 preschool-math) + Letter Friends,
   Sound Friends, Rhyme Time (3 preschool-literacy) + Sorting Friends,
   Days Parade, Week Friends, Animal Sounds, Opposites Friends, Where's Teddy?,
-  Memory Match (7 preschool-cognitive) + Feeling Friends (1 preschool-social).
+  Memory Match, Body Parts Helper (8 preschool-cognitive) + Feeling Friends (1 preschool-social).
 
 Each game = one `src/pages/games/<slug>.astro` + a typed `src/data/<game>.ts`
 data file + a layout-specific themed CSS block. A parent dashboard lives at

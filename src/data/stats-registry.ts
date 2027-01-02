@@ -140,6 +140,10 @@ import {
   STATS_KEY as SHAPE_FRIENDS_KEY,
   loadShapeFriendsStats,
 } from '@/data/shape-friends';
+import {
+  STATS_KEY as BODY_PARTS_KEY,
+  loadBodyPartsStats,
+} from '@/data/body-parts';
 
 import { loadQuizState } from '@/lib/quiz';
 import { loadLearned } from '@/lib/progress';
@@ -639,6 +643,15 @@ export const STATS_REGISTRY: readonly StatsRegistryEntry[] = [
     storageKey: MEMORY_MATCH_KEY,
     family: 'preschool-cognitive',
     load: loadMemoryMatchStats,
+  }),
+  preschoolStatsEntry({
+    id: 'body-parts',
+    title: 'Body Parts Helper',
+    emoji: '🧒',
+    hrefPath: 'games/body-parts-game',
+    storageKey: BODY_PARTS_KEY,
+    family: 'preschool-cognitive',
+    load: loadBodyPartsStats,
   }),
 
   // Family A4 — preschool-social

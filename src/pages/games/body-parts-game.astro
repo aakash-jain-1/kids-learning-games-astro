@@ -1,0 +1,498 @@
+---
+import StoryLayout from '@/layouts/StoryLayout.astro';
+import GameControls from '@/components/GameControls.astro';
+import ChapterBreak from '@/components/ChapterBreak.astro';
+import '@/styles/body-parts.css';
+
+import {
+  generateRun,
+  lookupPart,
+  buildNarration,
+  TOTAL_ROUNDS,
+} from '@/data/body-parts';
+
+const title = 'Body Parts Helper — Kids Learning Games';
+const description =
+  'A body-parts game for ages 3–4. "Which one helps you smell yummy food and flowers?" Tap the right body part from three big picture cards. All 15 parts appear once across three short parts, with guided correction and no scoring.';
+
+const SSR_FIRST_ROUND = generateRun(() => 0.42)[0]!;
+const ssrTarget = lookupPart(SSR_FIRST_ROUND.target);
+const ssrTiles = SSR_FIRST_ROUND.tiles.map((id) => lookupPart(id));
+const ssrNarration = buildNarration(SSR_FIRST_ROUND);
+---
+
+<StoryLayout
+  title={title}
+  description={description}
+  themeColor="#0f766e"
+  theme="bodyparts"
+>
+  <main class="bp-shell" aria-label="Body Parts Helper game">
+    <header class="bp-header">
+      <h1 class="bp-title">
+        <span aria-hidden="true">🧒</span>
+        <span>Body Parts Helper</span>
+      </h1>
+
+      <div class="bp-header-right" style="display: flex; gap: 10px; align-items: center;">
+        <span
+          class="bp-progress-pill"
+          id="bpProgressPill"
+          aria-label={`Round 1 of ${TOTAL_ROUNDS}`}
+        >
+          <span id="bpProgressText">1 / {TOTAL_ROUNDS}</span>
+          <span class="bp-progress-bar" aria-hidden="true">
+            <span class="bp-progress-fill" id="bpProgressFill"></span>
+          </span>
+        </span>
+        <GameControls />
+      </div>
+    </header>
+
+    <section
+      class="bp-stage"
+      id="bpStage"
+      data-scene={SSR_FIRST_ROUND.theme}
+      data-target={SSR_FIRST_ROUND.target}
+      aria-label="Body Parts Helper scene"
+    >
+      <button
+        type="button"
+        class="bp-prompt"
+        id="bpPrompt"
+        aria-label={`${ssrNarration.intro} Tap to hear it again.`}
+      >
+        <span class="bp-prompt-kicker" aria-hidden="true">What does it do?</span>
+        <span class="bp-prompt-text" id="bpPromptText" aria-hidden="true">
+          {ssrTarget.prompt}
+        </span>
+        <span class="bp-prompt-chip" id="bpPromptChip" aria-hidden="true">
+          {ssrTarget.job}
+        </span>
+      </button>
+
+      <div
+        class="bp-caption"
+        id="bpCaption"
+        role="status"
+        aria-live="polite"
+      >
+        {ssrNarration.intro}
+      </div>
+
+      <div class="bp-tiles" aria-label="Three body parts — tap the one that does this job">
+        {
+          ssrTiles.map((part, idx) => (
+            <button
+              type="button"
+              class="bp-tile"
+              id={`bpTile${idx}`}
+              data-i={idx}
+              data-part={part.id}
+              style={`--bp-i: ${idx * 0.1}s`}
+              aria-label={`Part ${idx + 1} — ${part.name}`}
+            >
+              <span class="bp-tile-emoji" aria-hidden="true">{part.emoji}</span>
+              <span class="bp-tile-name" aria-hidden="true">{part.name}</span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <footer class="bp-footer">
+      <button type="button" class="bp-action" id="bpReplayBtn" aria-label="Hear the question again">
+        🔊 Say it again
+      </button>
+      <button type="button" class="bp-action bp-action--primary" id="bpNextBtn" aria-label="Next round" disabled>
+        Next round →
+      </button>
+    </footer>
+
+    <div class="bp-done" id="bpDone" role="dialog" aria-live="polite" aria-labelledby="bpDoneTitle">
+      <div class="bp-done-card">
+        <div class="bp-done-emoji" aria-hidden="true">🧒</div>
+        <h2 class="bp-done-title" id="bpDoneTitle">Great thinking!</h2>
+        <p class="bp-done-text" id="bpDoneText">
+          You matched all {TOTAL_ROUNDS} body parts today!
+        </p>
+        <div class="bp-done-actions">
+          <button type="button" class="bp-action bp-action--primary" id="bpPlayAgainBtn">
+            ▶ Play again
+          </button>
+          <a class="bp-action" href={import.meta.env.BASE_URL}>
+            🏠 Home
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <ChapterBreak total={TOTAL_ROUNDS} />
+  </main>
+</StoryLayout>
+
+<script>
+  import { playTap, playCorrect, playWrong } from '@/lib/audio';
+  import { speak, cancelSpeech, isSpeechSupported, onFirstGesture } from '@/lib/speech';
+  import { launchConfetti } from '@/lib/achievements';
+  import { getSettings } from '@/lib/settings';
+  import {
+    generateRun,
+    buildNarration,
+    lookupPart,
+    loadBodyPartsStats,
+    saveBodyPartsStats,
+    TOTAL_ROUNDS,
+    type BodyPartRound,
+    type BodyPartId,
+    type RoundNarration,
+    type PreschoolTheme,
+  } from '@/data/body-parts';
+  import { recordPlay, todayLocal } from '@/lib/retention';
+  import { loadRun, saveRun, clearRun, listenForReset } from '@/lib/run-state';
+  import { mountChapterBreak } from '@/lib/chapters';
+
+  const RUN_KEY = 'body_parts_run_v1';
+  const GAME_ID = 'body-parts';
+  const BP_COLORS = ['#0f766e', '#14b8a6', '#38bdf8', '#f59e0b', '#34d399'];
+
+  const readSSRRound = (): BodyPartRound => {
+    const stageEl = document.getElementById('bpStage');
+    if (!stageEl) return generateRun()[0]!;
+
+    const themeKey = (stageEl.dataset.scene ?? 'pond') as PreschoolTheme;
+    const target = stageEl.dataset.target as BodyPartId | undefined;
+    const tileEls = [
+      document.getElementById('bpTile0'),
+      document.getElementById('bpTile1'),
+      document.getElementById('bpTile2'),
+    ];
+    if (!target || tileEls.some((el) => !el)) return generateRun()[0]!;
+
+    const tiles = tileEls.map((el) => el!.dataset.part as BodyPartId) as [
+      BodyPartId,
+      BodyPartId,
+      BodyPartId,
+    ];
+    const correctIndex = tiles.indexOf(target);
+    if (correctIndex < 0 || correctIndex > 2) return generateRun()[0]!;
+
+    return {
+      target,
+      tiles,
+      correctIndex: correctIndex as 0 | 1 | 2,
+      tier: 0,
+      theme: themeKey,
+    };
+  };
+
+  const buildRun = (): BodyPartRound[] => {
+    const first = readSSRRound();
+    const run = generateRun(Math.random, first.target);
+    return run[0]?.target === first.target
+      ? [first, ...run.slice(1)]
+      : [first, ...run.filter((r) => r.target !== first.target)];
+  };
+
+  let run: BodyPartRound[] = buildRun();
+  let roundIdx = 0;
+
+  const resumed = loadRun<BodyPartRound>(RUN_KEY, TOTAL_ROUNDS);
+  if (resumed) {
+    run = resumed.run;
+    roundIdx = resumed.idx;
+  }
+  listenForReset();
+
+  let answered = false;
+  let currentNarration: RoundNarration | null = null;
+  let lastPostAnswerText = '';
+
+  const stage = document.getElementById('bpStage') as HTMLElement;
+  const promptEl = document.getElementById('bpPrompt') as HTMLButtonElement;
+  const promptText = document.getElementById('bpPromptText') as HTMLElement;
+  const promptChip = document.getElementById('bpPromptChip') as HTMLElement;
+  const captionEl = document.getElementById('bpCaption') as HTMLElement;
+  const tileEls = [
+    document.getElementById('bpTile0') as HTMLButtonElement,
+    document.getElementById('bpTile1') as HTMLButtonElement,
+    document.getElementById('bpTile2') as HTMLButtonElement,
+  ];
+  const progressText = document.getElementById('bpProgressText') as HTMLElement;
+  const progressFill = document.getElementById('bpProgressFill') as HTMLElement;
+  const progressPill = document.getElementById('bpProgressPill') as HTMLElement;
+  const replayBtn = document.getElementById('bpReplayBtn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('bpNextBtn') as HTMLButtonElement;
+  const doneEl = document.getElementById('bpDone') as HTMLElement;
+  const playAgainBtn = document.getElementById('bpPlayAgainBtn') as HTMLButtonElement;
+
+  const narrate = (text: string, opts?: { onEnd?: () => void }): void => {
+    const onEnd = opts?.onEnd;
+    if (!isSpeechSupported() || !getSettings().sound) {
+      if (onEnd) setTimeout(onEnd, 600);
+      return;
+    }
+    let fired = false;
+    const wrap = (): void => {
+      if (fired) return;
+      fired = true;
+      onEnd?.();
+    };
+    const watchdogMs = Math.max(800, text.length * 100 + 600);
+    if (onEnd) setTimeout(wrap, watchdogMs);
+    speak(text, { rate: 0.85, pitch: 1.15, onEnd: onEnd ? wrap : undefined });
+  };
+
+  const setCaption = (text: string): void => {
+    captionEl.textContent = text;
+    captionEl.style.animation = 'none';
+    void captionEl.offsetWidth;
+    captionEl.style.removeProperty('animation');
+  };
+
+  const renderRound = (): void => {
+    const round = run[roundIdx]!;
+    const narration = buildNarration(round);
+    const target = lookupPart(round.target);
+
+    progressText.textContent = `${roundIdx + 1} / ${TOTAL_ROUNDS}`;
+    progressFill.style.width = `${((roundIdx + 1) / TOTAL_ROUNDS) * 100}%`;
+    progressPill.setAttribute('aria-label', `Round ${roundIdx + 1} of ${TOTAL_ROUNDS}`);
+
+    stage.dataset.scene = round.theme;
+    stage.dataset.target = round.target;
+
+    promptText.textContent = target.prompt;
+    promptChip.textContent = target.job;
+    promptEl.setAttribute('aria-label', `${narration.intro} Tap to hear it again.`);
+
+    for (let g = 0; g < 3; g++) {
+      const part = lookupPart(round.tiles[g]!);
+      const el = tileEls[g]!;
+      el.dataset.part = part.id;
+      el.style.setProperty('--bp-i', `${g * 0.1}s`);
+      el.setAttribute('aria-label', `Part ${g + 1} — ${part.name}`);
+      el.innerHTML =
+        `<span class="bp-tile-emoji" aria-hidden="true">${part.emoji}</span>` +
+        `<span class="bp-tile-name" aria-hidden="true">${part.name}</span>`;
+      el.disabled = false;
+      el.classList.remove('bp-tile--correct', 'bp-tile--reveal', 'bp-tile--wrong');
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.removeProperty('animation');
+    }
+
+    answered = false;
+    currentNarration = narration;
+    lastPostAnswerText = '';
+    nextBtn.disabled = true;
+    replayBtn.disabled = false;
+  };
+
+  const speakIntro = (): void => {
+    const intro = currentNarration?.intro;
+    if (!intro) return;
+    setCaption(intro);
+    narrate(intro);
+  };
+
+  const onTileTap = (idx: 0 | 1 | 2): void => {
+    if (answered) return;
+    const round = run[roundIdx]!;
+    playTap();
+
+    const tappedEl = tileEls[idx]!;
+    const correctEl = tileEls[round.correctIndex]!;
+    const tappedPart = round.tiles[idx]!;
+
+    if (idx === round.correctIndex) {
+      answered = true;
+      tappedEl.classList.add('bp-tile--correct');
+      for (const el of tileEls) el.disabled = true;
+      playCorrect();
+      cancelSpeech();
+      const correctText = currentNarration?.correct ?? 'Great!';
+      lastPostAnswerText = correctText;
+      setCaption(correctText);
+      narrate(correctText);
+      launchConfetti(BP_COLORS);
+      bumpStats(true);
+      nextBtn.disabled = false;
+    } else {
+      answered = true;
+      for (const el of tileEls) el.disabled = true;
+      tappedEl.classList.add('bp-tile--wrong');
+      playWrong();
+      cancelSpeech();
+      const rerunText = currentNarration?.rerun ?? 'Not that one.';
+      setCaption(rerunText);
+      narrate(rerunText, {
+        onEnd: () => {
+          const wrongText =
+            currentNarration?.wrongIs(tappedPart) ??
+            `That one is ${lookupPart(tappedPart).name.toLowerCase()}.`;
+          setCaption(wrongText);
+          lastPostAnswerText = wrongText;
+          narrate(wrongText, {
+            onEnd: () => {
+              setTimeout(() => {
+                const revealText =
+                  currentNarration?.reveal ??
+                  `It's ${lookupPart(round.target).name.toLowerCase()}.`;
+                setCaption(revealText);
+                lastPostAnswerText = revealText;
+                correctEl.classList.add('bp-tile--reveal');
+                narrate(revealText, {
+                  onEnd: () => {
+                    bumpStats(false);
+                    nextBtn.disabled = false;
+                  },
+                });
+              }, 350);
+            },
+          });
+        },
+      });
+    }
+  };
+
+  const startRound = (): void => {
+    cancelSpeech();
+    renderRound();
+    requestAnimationFrame(() => speakIntro());
+  };
+
+  const bumpChapter = (): void => {
+    const stats = loadBodyPartsStats();
+    saveBodyPartsStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
+
+  const bumpStats = (correctFirstTry: boolean): void => {
+    const stats = loadBodyPartsStats();
+    saveBodyPartsStats({
+      ...stats,
+      rounds: stats.rounds + 1,
+      correctFirstTry: stats.correctFirstTry + (correctFirstTry ? 1 : 0),
+      lastPlayed: todayLocal(),
+    });
+    recordPlay(GAME_ID);
+  };
+
+  const chapterBreak = mountChapterBreak({
+    total: TOTAL_ROUNDS,
+    onContinue: () => startRound(),
+    narrate,
+    playTap,
+    onChapterDone: () => bumpChapter(),
+  });
+
+  const showRunComplete = (): void => {
+    clearRun(RUN_KEY);
+    cancelSpeech();
+    const stats = loadBodyPartsStats();
+    saveBodyPartsStats({
+      ...stats,
+      sessions: stats.sessions + 1,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+    recordPlay(GAME_ID);
+    doneEl.classList.add('bp-done--show');
+    launchConfetti(BP_COLORS);
+    narrate(`Great thinking! You matched all ${TOTAL_ROUNDS} body parts today!`);
+  };
+
+  const onNext = (): void => {
+    playTap();
+    if (roundIdx >= TOTAL_ROUNDS - 1) {
+      showRunComplete();
+      return;
+    }
+    const justFinished = roundIdx;
+    roundIdx++;
+    saveRun(RUN_KEY, run, roundIdx);
+    if (chapterBreak.endsChapter(justFinished)) {
+      cancelSpeech();
+      chapterBreak.show(justFinished + 1);
+      return;
+    }
+    startRound();
+  };
+
+  const onPlayAgain = (): void => {
+    playTap();
+    doneEl.classList.remove('bp-done--show');
+    clearRun(RUN_KEY);
+    run = generateRun();
+    roundIdx = 0;
+    startRound();
+  };
+
+  for (const el of tileEls) {
+    el.addEventListener('click', () => {
+      if (el.disabled) return;
+      const idx = Number(el.dataset.i);
+      if (idx === 0 || idx === 1 || idx === 2) {
+        onTileTap(idx as 0 | 1 | 2);
+      }
+    });
+  }
+
+  const onReplay = (): void => {
+    playTap();
+    cancelSpeech();
+    if (!answered) {
+      speakIntro();
+      return;
+    }
+    const text = lastPostAnswerText || (currentNarration?.intro ?? '');
+    setCaption(text);
+    narrate(text);
+  };
+
+  promptEl.addEventListener('click', onReplay);
+  replayBtn.addEventListener('click', onReplay);
+  nextBtn.addEventListener('click', onNext);
+  playAgainBtn.addEventListener('click', onPlayAgain);
+
+  document.getElementById('btnSettings')?.addEventListener('click', () => {
+    playTap();
+    (window as unknown as { openSettings?: () => void }).openSettings?.();
+  });
+
+  document.getElementById('btnQuiz')?.addEventListener('click', () => {
+    playTap();
+    cancelSpeech();
+    speakIntro();
+  });
+
+  document.getElementById('btnStats')?.addEventListener('click', () => {
+    playTap();
+    const stats = loadBodyPartsStats();
+    const ratio =
+      stats.rounds === 0
+        ? 0
+        : Math.round((stats.correctFirstTry / stats.rounds) * 100);
+    const lines = [
+      `🧒 Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
+      `🌟 Rounds played: ${stats.rounds}`,
+      `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
+      stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',
+    ];
+    alert(lines.join('\n'));
+  });
+
+  currentNarration = buildNarration(run[0]!);
+  progressText.textContent = `1 / ${TOTAL_ROUNDS}`;
+  progressFill.style.width = `${(1 / TOTAL_ROUNDS) * 100}%`;
+  progressPill.setAttribute('aria-label', `Round 1 of ${TOTAL_ROUNDS}`);
+
+  if (resumed) renderRound();
+
+  onFirstGesture(() => speakIntro(), { asksFirst: '.bp-tile' });
+</script>

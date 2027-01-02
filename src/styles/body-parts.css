@@ -1,0 +1,551 @@
+/* Body Parts Helper — functional body-parts recognition for ages 3–4.
+   Uses `StoryLayout` with `theme='bodyparts'`. Every `bp-*` class scopes
+   under `body.story[data-theme='bodyparts']`.
+
+   Conventions honoured from day one:
+   - Per-round `--st-bg` scene tokens are set and read on `.bp-stage`.
+   - Dark mode redefines `--st-bg` and dims the scene via a stacked veil layer.
+   - All feedback tints (`--correct`, `--reveal`, `--wrong`) are layered over
+     `--bp-tile-bg` with `linear-gradient(...)` (§5 rule 12).
+   - Wrong taps carry red tint + border + shake + `✗` badge (§5 rules 8, 16). */
+
+body.story[data-theme='bodyparts'] {
+  --st-bg: linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 100%);
+
+  --bp-tile-bg: rgba(255, 255, 255, 0.95);
+  --bp-tile-border: rgba(15, 118, 110, 0.16);
+  --bp-tile-bg-hover: #ffffff;
+  --bp-tile-text: #0f3d3e;
+
+  --bp-tile-border-correct: #2e7d32;
+  --bp-tile-fill-correct: rgba(76, 175, 80, 0.22);
+
+  --bp-tile-border-glow: #0d9488;
+  --bp-tile-fill-glow: rgba(13, 148, 136, 0.2);
+
+  --bp-prompt-bg: #ffffff;
+  --bp-prompt-text: #0f3d3e;
+  --bp-accent: #0f766e;
+  --bp-prompt-border: rgba(15, 118, 110, 0.16);
+  --bp-prompt-shadow: 0 8px 24px rgba(15, 61, 62, 0.14);
+
+  --bp-caption-bg: rgba(255, 255, 255, 0.95);
+  --bp-caption-text: #0f3d3e;
+  --bp-caption-shadow: 0 8px 24px rgba(15, 61, 62, 0.14);
+
+  background: var(--st-bg);
+}
+
+body.story[data-theme='bodyparts'] .bp-stage[data-scene='pond'] {
+  --st-bg: linear-gradient(180deg, #b8e0ff 0%, #6fb6e6 60%, #4a8c4a 100%);
+}
+body.story[data-theme='bodyparts'] .bp-stage[data-scene='orchard'] {
+  --st-bg: linear-gradient(180deg, #ffe6c8 0%, #ffb88c 50%, #88b94a 100%);
+}
+body.story[data-theme='bodyparts'] .bp-stage[data-scene='sea'] {
+  --st-bg: linear-gradient(180deg, #b3e8ec 0%, #4dc4cf 60%, #f4d97a 100%);
+}
+body.story[data-theme='bodyparts'] .bp-stage[data-scene='garden'] {
+  --st-bg: linear-gradient(180deg, #fff4b8 0%, #ffd666 60%, #6fbf3a 100%);
+}
+body.story[data-theme='bodyparts'] .bp-stage[data-scene='meadow'] {
+  --st-bg: linear-gradient(180deg, #d6f5c8 0%, #9bd96f 55%, #5aa83a 100%);
+}
+body.story[data-theme='bodyparts'] .bp-stage[data-scene='jungle'] {
+  --st-bg: linear-gradient(180deg, #c2f0d8 0%, #5cbf8a 55%, #2f7d52 100%);
+}
+
+/* ── Shell & header ──────────────────────────────────────────────── */
+
+body.story[data-theme='bodyparts'] .bp-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: calc(100vh - 36px);
+}
+
+body.story[data-theme='bodyparts'] .bp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.story[data-theme='bodyparts'] .bp-title {
+  margin: 0;
+  font-size: clamp(1.6em, 4vw, 2.2em);
+  color: #0f4c4c;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-title {
+  color: #d9fbf5;
+  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+body.story[data-theme='bodyparts'] .bp-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0f3d3e;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95em;
+}
+
+body.story[data-theme='bodyparts'] .bp-progress-bar {
+  width: 80px;
+  height: 8px;
+  background: rgba(15, 76, 76, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+body.story[data-theme='bodyparts'] .bp-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--bp-accent);
+  border-radius: 999px;
+  transition: width 0.4s ease-out;
+}
+
+/* ── Stage & prompt ──────────────────────────────────────────────── */
+
+body.story[data-theme='bodyparts'] .bp-stage {
+  position: relative;
+  background:
+    linear-gradient(
+      rgba(6, 26, 26, var(--bp-scene-veil, 0)),
+      rgba(6, 26, 26, var(--bp-scene-veil, 0))
+    ),
+    var(--st-bg);
+  border-radius: 24px;
+  padding: 24px 16px;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.32);
+}
+
+body.story[data-theme='bodyparts'] .bp-prompt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 34px;
+  border-radius: 24px;
+  background: var(--bp-prompt-bg);
+  color: var(--bp-prompt-text);
+  border: 2px solid var(--bp-prompt-border);
+  box-shadow: var(--bp-prompt-shadow);
+  cursor: pointer;
+  font-family: inherit;
+  max-width: 720px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.story[data-theme='bodyparts'] .bp-prompt:active {
+  transform: scale(0.98);
+}
+
+body.story[data-theme='bodyparts'] .bp-prompt-kicker {
+  font-size: 0.9em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(15, 61, 62, 0.68);
+}
+
+body.story[data-theme='bodyparts'] .bp-prompt-text {
+  font-size: clamp(1.25em, 3.6vw, 1.85em);
+  font-weight: 800;
+  color: var(--bp-accent);
+  line-height: 1.25;
+  text-align: center;
+}
+
+body.story[data-theme='bodyparts'] .bp-prompt-chip {
+  font-size: 0.9em;
+  font-weight: 700;
+  color: #0f4c4c;
+  background: rgba(15, 118, 110, 0.1);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+/* ── Three body-part tiles ───────────────────────────────────────── */
+
+body.story[data-theme='bodyparts'] .bp-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  width: 100%;
+  max-width: 720px;
+  gap: 14px;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 190px;
+  padding: 18px 12px;
+  background: var(--bp-tile-bg);
+  border: 3px solid var(--bp-tile-border);
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--bp-tile-text);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+  animation: bpFlyIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: var(--bp-i, 0s);
+}
+
+body.story[data-theme='bodyparts'] .bp-tile:hover {
+  background: var(--bp-tile-bg-hover);
+  transform: translateY(-2px);
+}
+
+body.story[data-theme='bodyparts'] .bp-tile:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+body.story[data-theme='bodyparts'] .bp-tile:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile-emoji {
+  font-size: 80px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile-name {
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--bp-tile-text);
+  pointer-events: none;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile.bp-tile--correct {
+  background:
+    linear-gradient(var(--bp-tile-fill-correct), var(--bp-tile-fill-correct)),
+    var(--bp-tile-bg);
+  border-color: var(--bp-tile-border-correct);
+  animation: bpBounce 0.5s ease-out;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile.bp-tile--reveal {
+  background:
+    linear-gradient(var(--bp-tile-fill-glow), var(--bp-tile-fill-glow)),
+    var(--bp-tile-bg);
+  border-color: var(--bp-tile-border-glow);
+  animation: bpPulseRing 1.4s ease-in-out infinite;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile.bp-tile--wrong {
+  background:
+    linear-gradient(var(--st-wrong-fill), var(--st-wrong-fill)),
+    var(--bp-tile-bg);
+  border-color: var(--st-wrong-border);
+  animation: bpShake 250ms ease-in-out;
+}
+
+body.story[data-theme='bodyparts'] .bp-tile.bp-tile--wrong::after {
+  content: '✗';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 1.5em;
+  font-weight: 800;
+  color: var(--st-wrong-border);
+  pointer-events: none;
+}
+
+@keyframes bpFlyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bpBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.06); }
+  60%  { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bpPulseRing {
+  0%, 100% {
+    box-shadow:
+      0 4px 12px rgba(15, 61, 62, 0.15),
+      0 0 0 0 rgba(13, 148, 136, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 4px 12px rgba(15, 61, 62, 0.15),
+      0 0 0 12px rgba(13, 148, 136, 0);
+  }
+}
+
+@keyframes bpShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-7px); }
+  40%      { transform: translateX( 7px); }
+  60%      { transform: translateX(-5px); }
+  80%      { transform: translateX( 4px); }
+}
+
+/* ── Caption & footer ────────────────────────────────────────────── */
+
+body.story[data-theme='bodyparts'] .bp-caption {
+  background: var(--bp-caption-bg);
+  color: var(--bp-caption-text);
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: clamp(1em, 2.4vw, 1.2em);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--bp-caption-shadow);
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 1.4em;
+  animation: bpCaptionIn 0.4s ease-out;
+}
+
+@keyframes bpCaptionIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+body.story[data-theme='bodyparts'] .bp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+body.story[data-theme='bodyparts'] .bp-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f3d3e;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 61, 62, 0.14);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+body.story[data-theme='bodyparts'] .bp-action:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+body.story[data-theme='bodyparts'] .bp-action:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+body.story[data-theme='bodyparts'] .bp-action[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+body.story[data-theme='bodyparts'] .bp-action--primary {
+  background: var(--bp-accent);
+  color: #ffffff;
+}
+
+body.story[data-theme='bodyparts'] .bp-action--primary:hover {
+  background: #115e59;
+}
+
+/* ── Completion dialog ───────────────────────────────────────────── */
+
+body.story[data-theme='bodyparts'] .bp-done {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 26, 26, 0.55);
+  z-index: 50;
+  padding: 20px;
+}
+
+body.story[data-theme='bodyparts'] .bp-done.bp-done--show {
+  display: flex;
+}
+
+body.story[data-theme='bodyparts'] .bp-done-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 32px 28px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  color: #0f3d3e;
+  box-shadow: 0 24px 80px rgba(6, 26, 26, 0.4);
+  animation: bpDoneIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes bpDoneIn {
+  from { opacity: 0; transform: scale(0.7) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+body.story[data-theme='bodyparts'] .bp-done-emoji {
+  font-size: 72px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+body.story[data-theme='bodyparts'] .bp-done-title {
+  margin: 0 0 8px;
+  font-size: 1.6em;
+  color: #0f766e;
+}
+
+body.story[data-theme='bodyparts'] .bp-done-text {
+  margin: 0 0 24px;
+  font-size: 1.1em;
+  color: #555;
+}
+
+body.story[data-theme='bodyparts'] .bp-done-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  body.story[data-theme='bodyparts'] .bp-tile,
+  body.story[data-theme='bodyparts'] .bp-caption,
+  body.story[data-theme='bodyparts'] .bp-tile.bp-tile--correct,
+  body.story[data-theme='bodyparts'] .bp-tile.bp-tile--reveal,
+  body.story[data-theme='bodyparts'] .bp-tile.bp-tile--wrong,
+  body.story[data-theme='bodyparts'] .bp-done-card {
+    animation: none;
+  }
+  body.story[data-theme='bodyparts'] .bp-tile:hover {
+    transform: none;
+  }
+}
+
+/* ── Dark mode ────────────────────────────────────────────────────── */
+
+body.dark-mode.story[data-theme='bodyparts'] {
+  --st-bg: linear-gradient(135deg, #062121 0%, #0d323a 100%);
+  --bp-scene-veil: 0.68;
+  --bp-tile-bg: rgba(255, 255, 255, 0.1);
+  --bp-tile-bg-hover: rgba(255, 255, 255, 0.18);
+  --bp-tile-border: rgba(153, 246, 228, 0.3);
+  --bp-tile-fill-correct: rgba(46, 125, 50, 0.35);
+  --bp-tile-fill-glow: rgba(13, 148, 136, 0.34);
+  --bp-tile-text: #d9fbf5;
+  --bp-prompt-bg: #0f3a3c;
+  --bp-prompt-text: #d9fbf5;
+  --bp-prompt-border: rgba(153, 246, 228, 0.22);
+  --bp-caption-bg: rgba(10, 42, 44, 0.92);
+  --bp-caption-text: #d9fbf5;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-prompt-kicker {
+  color: rgba(217, 251, 245, 0.72);
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-prompt-text {
+  color: #5eead4;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-prompt-chip {
+  color: #99f6e4;
+  background: rgba(94, 234, 212, 0.14);
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-done-card {
+  background: #0f3a3c;
+  color: #d9fbf5;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-done-title {
+  color: #5eead4;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-done-text {
+  color: #b5ebe3;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-action {
+  background: #134e4a;
+  color: #d9fbf5;
+}
+
+body.dark-mode.story[data-theme='bodyparts'] .bp-action--primary {
+  background: var(--bp-accent);
+  color: #ffffff;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  body.story[data-theme='bodyparts'] .bp-tiles {
+    grid-template-columns: 1fr;
+  }
+  body.story[data-theme='bodyparts'] .bp-tile {
+    min-height: 118px;
+    flex-direction: row;
+    gap: 16px;
+  }
+  body.story[data-theme='bodyparts'] .bp-tile-emoji {
+    font-size: 58px;
+  }
+  body.story[data-theme='bodyparts'] .bp-shell {
+    padding: 12px 12px 60px;
+    gap: 14px;
+  }
+  body.story[data-theme='bodyparts'] .bp-stage {
+    min-height: auto;
+  }
+}

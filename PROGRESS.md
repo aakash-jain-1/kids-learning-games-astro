@@ -417,7 +417,30 @@ before deciding.
 
 ## Changelog
 
-### 2027-01-02 (latest) — chore(nav,docs,ci): sync GameNav (30 games), refresh README, bump Actions to v7
+### 2027-01-02 (latest) — feat(games): Body Parts Helper — 31st game, function-based body parts
+
+Turns the browse-only 15-card `bodyparts` deck in `src/data/flashcards.ts` into
+an interactive function-based game for ages 3–4 ("Which one helps you smell
+yummy food and flowers?"). Filed under `preschool-cognitive` (**31 games
+total**; no new stats family needed).
+
+- **Content from `flashcards.ts`:** reuses `name`, `emoji`, and `fact` directly
+  from the `bodyparts` deck so the two never drift; authors only `prompt`,
+  `job`, and guided `hint` per part. Native emojis — zero external image fetches.
+- **Collision groups:** keeps `mouth`/`tongue`/`tooth`, `hand`/`thumb`/`fingers`,
+  and `leg`/`foot` out of the same round so no wrong tap is defensible.
+- **Full run + chapters (§5 rule 11):** all 15 parts asked once (face & senses
+  → hands, arms & legs → inside your body) across **3 chapters of 5 + 5 + 5**,
+  with `chapters` tracked in `body_parts_stats_v1` and shown as "Parts
+  finished" on `/stats`.
+- **All invariants wired from day one:** `WRONG_LEAD` + red tint + error tone +
+  250ms shake + `✗` badge, `onFirstGesture(..., { asksFirst: '.bp-tile' })`,
+  process praise `"Great thinking!"`, resumable run (`body_parts_run_v1`),
+  dark-mode veil on `.bp-stage`, reduced motion, and `GameNav.astro` link.
+- Added `tests/body-parts.spec.ts` and registered `body-parts` in all 9
+  cross-game invariant suites.
+
+### 2027-01-02 — chore(nav,docs,ci): sync GameNav (30 games), refresh README, bump Actions to v7
 
 - Added the 12 missing preschool games to `src/components/GameNav.astro` so
   all 30 games are reachable from the shared top navigation bar.

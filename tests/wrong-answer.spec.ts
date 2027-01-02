@@ -82,6 +82,7 @@ const GAMES: readonly GameSpec[] = [
   { slug: 'opposites-friends', option: '.of-tile', wrongClass: 'of-tile--wrong' },
   { slug: 'rhyme-time', option: '.rt-tile', wrongClass: 'rt-tile--wrong' },
   { slug: 'shape-friends', option: '.sh-tile', wrongClass: 'sh-tile--wrong' },
+  { slug: 'body-parts', option: '.bp-tile', wrongClass: 'bp-tile--wrong' },
   { slug: 'wheres-teddy', option: '.wt-scene', wrongClass: 'wt-scene--wrong' },
   // The nine that finished the migration (2026-08-23).
   { slug: 'counting-friends', option: '.cf-opt', wrongClass: 'cf-opt--wrong' },

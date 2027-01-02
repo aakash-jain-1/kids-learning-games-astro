@@ -28,6 +28,7 @@ const TOTALS: Record<string, number> = {
   'feeling-friends': 20,
   'rhyme-time': 18,
   'shape-friends': 14,
+  'body-parts': 15,
   // Short runs, listed so a game that grows past the threshold shows up here
   // as a plan change rather than silently sprouting breaks.
   'sorting-friends': 8,
@@ -361,6 +362,7 @@ test.describe('chapter breaks in play', () => {
     { slug: 'feeling-friends', p: 'ff', from: 'target', tile: 'feeling', key: 'feeling_friends_stats_v1' },
     { slug: 'rhyme-time', p: 'rt', from: 'answer', tile: 'word', key: 'rhyme_time_stats_v1' },
     { slug: 'shape-friends', p: 'sh', from: 'target', tile: 'shape', key: 'shape_friends_stats_v1' },
+    { slug: 'body-parts', p: 'bp', from: 'target', tile: 'part', key: 'body_parts_stats_v1' },
   ] as const;
 
   for (const g of ROLLOUT) {
