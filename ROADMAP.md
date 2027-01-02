@@ -24,7 +24,7 @@ and the bootstrap context in [CONTEXT.md](CONTEXT.md).
 | Cognitive — temporal sequencing (days / time) | Partial (2) | Days Parade (learn/meet all 7 days), Week Friends (days of the week — "what comes next?") |
 | Social-emotional (emotions / empathy) | Partial (1) | Feeling Friends (name the feeling on a face; infer it from a situation) |
 | Listening / auditory discrimination | Partial (1) | Animal Sounds (match a call to the animal that makes it) |
-| Science / world knowledge | Card decks + 2 games | Animals, Birds, Dinosaurs, Solar System, Weather (browse, not interactive game); Animal Sounds, Body Parts Helper |
+| Science / world knowledge | Card decks + 3 games | Animals, Birds, Dinosaurs, Solar System, Weather (browse, not interactive game); Animal Sounds, Body Parts Helper, Weather Helper |
 
 ## Candidate games (ranked by payoff for the 3yo)
 

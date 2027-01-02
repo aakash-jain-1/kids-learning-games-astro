@@ -27,8 +27,8 @@ All three layouts share the same head/meta, PWA wiring, nav, settings modal, bui
 
 ## What's shipped, and what's next
 
-**31 games are live** across **three shared layouts** and **seven `/stats` families**
-(13 vanilla ports + 18 feature-driven preschool games). The prose above and
+**32 games are live** across **three shared layouts** and **seven `/stats` families**
+(13 vanilla ports + 19 feature-driven preschool games). The prose above and
 below originated during the initial POC and undercounts — [PROGRESS.md](./PROGRESS.md)
 and [`src/data/stats-registry.ts`](./src/data/stats-registry.ts) are authoritative
 on the game count, families, and design history.
@@ -47,7 +47,8 @@ Recent highlights:
 3. **Full runs + chapters** (2026-08-22–25) — finite-set games play every item once, save progress via `lib/run-state.ts`, pause in 5–7 round chapters via `lib/chapters.ts`, and report "Parts finished" on `/stats`.
 4. **Shape Friends** (2027-01-01) — 30th game (`preschool-math`), reusing the 14 pure-CSS shapes extracted into `src/styles/shape-figures.css` with zero external images.
 5. **Body Parts Helper** (2027-01-02) — 31st game (`preschool-cognitive`), function-based prompts over the 15-card `bodyparts` deck in `flashcards.ts` across three 5-round chapters.
-6. **Accessibility sweeps** (2026-08–2027-01) — WCAG AA idle grid filter pills across all 7 themes (`tests/grid-pills.spec.ts`) and pure-CSS non-hue shape marks in Pattern Sequences so it works without colour vision.
+6. **Weather Helper** (2027-01-02) — 32nd game (`preschool-cognitive`), everyday weather-to-helper matching over 12 items from `src/data/weather.ts` across two 6-round chapters.
+7. **Accessibility sweeps** (2026-08–2027-01) — WCAG AA idle grid filter pills across all 7 themes (`tests/grid-pills.spec.ts`) and pure-CSS non-hue shape marks in Pattern Sequences so it works without colour vision.
 
 ## What this POC demonstrates
 

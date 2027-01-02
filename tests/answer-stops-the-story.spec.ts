@@ -47,6 +47,7 @@ const GAMES: readonly (readonly [string, string])[] = [
   ['rhyme-time', '.rt-tile'],
   ['shape-friends', '.sh-tile'],
   ['body-parts', '.bp-tile'],
+  ['weather-helper', '.wh-tile'],
   ['wheres-teddy', '.wt-scene'],
   ['counting-friends', '.cf-opt'],
   ['magnitude-comparison', '.mf-group'],

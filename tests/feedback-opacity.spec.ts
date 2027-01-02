@@ -49,6 +49,7 @@ const GAMES: readonly GameSpec[] = [
   { slug: 'rhyme-time', option: '.rt-tile', prefix: 'rt-tile' },
   { slug: 'shape-friends', option: '.sh-tile', prefix: 'sh-tile' },
   { slug: 'body-parts', option: '.bp-tile', prefix: 'bp-tile' },
+  { slug: 'weather-helper', option: '.wh-tile', prefix: 'wh-tile' },
   { slug: 'letter-friends', option: '.lf-tile', prefix: 'lf-tile' },
   { slug: 'sound-friends', option: '.sf-tile', prefix: 'sf-tile' },
   { slug: 'week-friends', option: '.week-opt', prefix: 'week-opt' },

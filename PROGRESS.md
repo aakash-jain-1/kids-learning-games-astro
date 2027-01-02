@@ -417,7 +417,29 @@ before deciding.
 
 ## Changelog
 
-### 2027-01-02 (latest) — feat(games): Body Parts Helper — 31st game, function-based body parts
+### 2027-01-02 (latest) — feat(games): Weather Helper — 32nd game, everyday weather reasoning
+
+Turns the browse-only `weather.ts` deck into a practical everyday-reasoning
+game for ages 3–4 ("Rain is falling! What keeps you dry?"). Filed under
+`preschool-cognitive` (**32 games total**; no new stats family needed).
+
+- **Content from `weather.ts`:** reuses `name`, `emoji`, `season`, and `fact`
+  directly from `ALL_CARDS`; native emojis on prompt and helper tiles for zero
+  external fetches and instant offline load.
+- **Collision groups:** keeps `sunny`/`hot`/`summer`, `snowy`/`cold`/`winter`,
+  and `rainy`/`thunderstorm` apart so overlapping climates never share a round.
+- **Full run + chapters (§5 rule 11):** all 12 everyday weather helpers asked
+  once (everyday weather → temperature & storms → seasons) across **2 chapters
+  of 6 + 6**, with `chapters` tracked in `weather_helper_stats_v1` and shown as
+  "Parts finished" on `/stats`.
+- **All invariants wired from day one:** `WRONG_LEAD` + red tint + error tone +
+  250ms shake + `✗` badge, `onFirstGesture(..., { asksFirst: '.wh-tile' })`,
+  process praise `"Great matching!"`, resumable run (`weather_helper_run_v1`),
+  dark-mode veil on `.wh-stage`, reduced motion, and `GameNav.astro` link.
+- Added `tests/weather-helper.spec.ts` and registered `weather-helper` in all
+  9 cross-game invariant suites.
+
+### 2027-01-02 — feat(games): Body Parts Helper — 31st game, function-based body parts
 
 Turns the browse-only 15-card `bodyparts` deck in `src/data/flashcards.ts` into
 an interactive function-based game for ages 3–4 ("Which one helps you smell

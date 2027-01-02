@@ -144,6 +144,10 @@ import {
   STATS_KEY as BODY_PARTS_KEY,
   loadBodyPartsStats,
 } from '@/data/body-parts';
+import {
+  STATS_KEY as WEATHER_HELPER_KEY,
+  loadWeatherHelperStats,
+} from '@/data/weather-helper';
 
 import { loadQuizState } from '@/lib/quiz';
 import { loadLearned } from '@/lib/progress';
@@ -652,6 +656,15 @@ export const STATS_REGISTRY: readonly StatsRegistryEntry[] = [
     storageKey: BODY_PARTS_KEY,
     family: 'preschool-cognitive',
     load: loadBodyPartsStats,
+  }),
+  preschoolStatsEntry({
+    id: 'weather-helper',
+    title: 'Weather Helper',
+    emoji: '☂️',
+    hrefPath: 'games/weather-helper-game',
+    storageKey: WEATHER_HELPER_KEY,
+    family: 'preschool-cognitive',
+    load: loadWeatherHelperStats,
   }),
 
   // Family A4 — preschool-social

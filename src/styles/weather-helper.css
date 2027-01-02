@@ -1,0 +1,555 @@
+/* Weather Helper — everyday weather reasoning for ages 3–4.
+   Uses `StoryLayout` with `theme='weatherhelper'`. Every `wh-*` class scopes
+   under `body.story[data-theme='weatherhelper']`.
+
+   Conventions honoured from day one:
+   - Per-round `--st-bg` scene tokens are set and read on `.wh-stage`.
+   - Dark mode redefines `--st-bg` and dims the scene via a stacked veil layer.
+   - All feedback tints (`--correct`, `--reveal`, `--wrong`) are layered over
+     `--wh-tile-bg` with `linear-gradient(...)` (§5 rule 12).
+   - Wrong taps carry red tint + border + shake + `✗` badge (§5 rules 8, 16). */
+
+body.story[data-theme='weatherhelper'] {
+  --st-bg: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
+
+  --wh-tile-bg: rgba(255, 255, 255, 0.95);
+  --wh-tile-border: rgba(3, 105, 161, 0.16);
+  --wh-tile-bg-hover: #ffffff;
+  --wh-tile-text: #0c4a6e;
+
+  --wh-tile-border-correct: #2e7d32;
+  --wh-tile-fill-correct: rgba(76, 175, 80, 0.22);
+
+  --wh-tile-border-glow: #0284c7;
+  --wh-tile-fill-glow: rgba(2, 132, 199, 0.2);
+
+  --wh-prompt-bg: #ffffff;
+  --wh-prompt-text: #0c4a6e;
+  --wh-accent: #0369a1;
+  --wh-prompt-border: rgba(3, 105, 161, 0.16);
+  --wh-prompt-shadow: 0 8px 24px rgba(12, 74, 110, 0.14);
+
+  --wh-caption-bg: rgba(255, 255, 255, 0.95);
+  --wh-caption-text: #0c4a6e;
+  --wh-caption-shadow: 0 8px 24px rgba(12, 74, 110, 0.14);
+
+  background: var(--st-bg);
+}
+
+body.story[data-theme='weatherhelper'] .wh-stage[data-scene='pond'] {
+  --st-bg: linear-gradient(180deg, #b8e0ff 0%, #6fb6e6 60%, #4a8c4a 100%);
+}
+body.story[data-theme='weatherhelper'] .wh-stage[data-scene='orchard'] {
+  --st-bg: linear-gradient(180deg, #ffe6c8 0%, #ffb88c 50%, #88b94a 100%);
+}
+body.story[data-theme='weatherhelper'] .wh-stage[data-scene='sea'] {
+  --st-bg: linear-gradient(180deg, #b3e8ec 0%, #4dc4cf 60%, #f4d97a 100%);
+}
+body.story[data-theme='weatherhelper'] .wh-stage[data-scene='garden'] {
+  --st-bg: linear-gradient(180deg, #fff4b8 0%, #ffd666 60%, #6fbf3a 100%);
+}
+body.story[data-theme='weatherhelper'] .wh-stage[data-scene='meadow'] {
+  --st-bg: linear-gradient(180deg, #d6f5c8 0%, #9bd96f 55%, #5aa83a 100%);
+}
+body.story[data-theme='weatherhelper'] .wh-stage[data-scene='jungle'] {
+  --st-bg: linear-gradient(180deg, #c2f0d8 0%, #5cbf8a 55%, #2f7d52 100%);
+}
+
+/* ── Shell & header ──────────────────────────────────────────────── */
+
+body.story[data-theme='weatherhelper'] .wh-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: calc(100vh - 36px);
+}
+
+body.story[data-theme='weatherhelper'] .wh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.story[data-theme='weatherhelper'] .wh-title {
+  margin: 0;
+  font-size: clamp(1.6em, 4vw, 2.2em);
+  color: #0c4a6e;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-title {
+  color: #e0f2fe;
+  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+body.story[data-theme='weatherhelper'] .wh-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0c4a6e;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95em;
+}
+
+body.story[data-theme='weatherhelper'] .wh-progress-bar {
+  width: 80px;
+  height: 8px;
+  background: rgba(12, 74, 110, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+body.story[data-theme='weatherhelper'] .wh-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--wh-accent);
+  border-radius: 999px;
+  transition: width 0.4s ease-out;
+}
+
+/* ── Stage & prompt ──────────────────────────────────────────────── */
+
+body.story[data-theme='weatherhelper'] .wh-stage {
+  position: relative;
+  background:
+    linear-gradient(
+      rgba(7, 25, 42, var(--wh-scene-veil, 0)),
+      rgba(7, 25, 42, var(--wh-scene-veil, 0))
+    ),
+    var(--st-bg);
+  border-radius: 24px;
+  padding: 24px 16px;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.32);
+}
+
+body.story[data-theme='weatherhelper'] .wh-prompt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 36px;
+  border-radius: 24px;
+  background: var(--wh-prompt-bg);
+  color: var(--wh-prompt-text);
+  border: 2px solid var(--wh-prompt-border);
+  box-shadow: var(--wh-prompt-shadow);
+  cursor: pointer;
+  font-family: inherit;
+  max-width: 720px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.story[data-theme='weatherhelper'] .wh-prompt:active {
+  transform: scale(0.98);
+}
+
+body.story[data-theme='weatherhelper'] .wh-prompt-emoji {
+  font-size: 64px;
+  line-height: 1.05;
+  animation: whFloat 2.8s ease-in-out infinite;
+}
+
+body.story[data-theme='weatherhelper'] .wh-prompt-name {
+  font-size: clamp(1.4em, 4.2vw, 2.1em);
+  font-weight: 800;
+  color: var(--wh-accent);
+  line-height: 1.1;
+}
+
+body.story[data-theme='weatherhelper'] .wh-prompt-kicker {
+  font-size: 0.9em;
+  font-weight: 700;
+  color: #0c4a6e;
+  background: rgba(3, 105, 161, 0.1);
+  padding: 3px 12px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@keyframes whFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+/* ── Three helper tiles ──────────────────────────────────────────── */
+
+body.story[data-theme='weatherhelper'] .wh-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  width: 100%;
+  max-width: 720px;
+  gap: 14px;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 190px;
+  padding: 18px 12px;
+  background: var(--wh-tile-bg);
+  border: 3px solid var(--wh-tile-border);
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--wh-tile-text);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+  animation: whFlyIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: var(--wh-i, 0s);
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile:hover {
+  background: var(--wh-tile-bg-hover);
+  transform: translateY(-2px);
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile-emoji {
+  font-size: 80px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile-name {
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--wh-tile-text);
+  pointer-events: none;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--correct {
+  background:
+    linear-gradient(var(--wh-tile-fill-correct), var(--wh-tile-fill-correct)),
+    var(--wh-tile-bg);
+  border-color: var(--wh-tile-border-correct);
+  animation: whBounce 0.5s ease-out;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--reveal {
+  background:
+    linear-gradient(var(--wh-tile-fill-glow), var(--wh-tile-fill-glow)),
+    var(--wh-tile-bg);
+  border-color: var(--wh-tile-border-glow);
+  animation: whPulseRing 1.4s ease-in-out infinite;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--wrong {
+  background:
+    linear-gradient(var(--st-wrong-fill), var(--st-wrong-fill)),
+    var(--wh-tile-bg);
+  border-color: var(--st-wrong-border);
+  animation: whShake 250ms ease-in-out;
+}
+
+body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--wrong::after {
+  content: '✗';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 1.5em;
+  font-weight: 800;
+  color: var(--st-wrong-border);
+  pointer-events: none;
+}
+
+@keyframes whFlyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes whBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.06); }
+  60%  { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+@keyframes whPulseRing {
+  0%, 100% {
+    box-shadow:
+      0 4px 12px rgba(12, 74, 110, 0.15),
+      0 0 0 0 rgba(2, 132, 199, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 4px 12px rgba(12, 74, 110, 0.15),
+      0 0 0 12px rgba(2, 132, 199, 0);
+  }
+}
+
+@keyframes whShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-7px); }
+  40%      { transform: translateX( 7px); }
+  60%      { transform: translateX(-5px); }
+  80%      { transform: translateX( 4px); }
+}
+
+/* ── Caption & footer ────────────────────────────────────────────── */
+
+body.story[data-theme='weatherhelper'] .wh-caption {
+  background: var(--wh-caption-bg);
+  color: var(--wh-caption-text);
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: clamp(1em, 2.4vw, 1.2em);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--wh-caption-shadow);
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 1.4em;
+  animation: whCaptionIn 0.4s ease-out;
+}
+
+@keyframes whCaptionIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+body.story[data-theme='weatherhelper'] .wh-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+body.story[data-theme='weatherhelper'] .wh-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0c4a6e;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(12, 74, 110, 0.14);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+body.story[data-theme='weatherhelper'] .wh-action:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+body.story[data-theme='weatherhelper'] .wh-action:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+body.story[data-theme='weatherhelper'] .wh-action[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+body.story[data-theme='weatherhelper'] .wh-action--primary {
+  background: var(--wh-accent);
+  color: #ffffff;
+}
+
+body.story[data-theme='weatherhelper'] .wh-action--primary:hover {
+  background: #075985;
+}
+
+/* ── Completion dialog ───────────────────────────────────────────── */
+
+body.story[data-theme='weatherhelper'] .wh-done {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 25, 42, 0.55);
+  z-index: 50;
+  padding: 20px;
+}
+
+body.story[data-theme='weatherhelper'] .wh-done.wh-done--show {
+  display: flex;
+}
+
+body.story[data-theme='weatherhelper'] .wh-done-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 32px 28px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  color: #0c4a6e;
+  box-shadow: 0 24px 80px rgba(7, 25, 42, 0.4);
+  animation: whDoneIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes whDoneIn {
+  from { opacity: 0; transform: scale(0.7) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+body.story[data-theme='weatherhelper'] .wh-done-emoji {
+  font-size: 72px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+body.story[data-theme='weatherhelper'] .wh-done-title {
+  margin: 0 0 8px;
+  font-size: 1.6em;
+  color: #0369a1;
+}
+
+body.story[data-theme='weatherhelper'] .wh-done-text {
+  margin: 0 0 24px;
+  font-size: 1.1em;
+  color: #555;
+}
+
+body.story[data-theme='weatherhelper'] .wh-done-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  body.story[data-theme='weatherhelper'] .wh-prompt-emoji,
+  body.story[data-theme='weatherhelper'] .wh-tile,
+  body.story[data-theme='weatherhelper'] .wh-caption,
+  body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--correct,
+  body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--reveal,
+  body.story[data-theme='weatherhelper'] .wh-tile.wh-tile--wrong,
+  body.story[data-theme='weatherhelper'] .wh-done-card {
+    animation: none;
+  }
+  body.story[data-theme='weatherhelper'] .wh-tile:hover {
+    transform: none;
+  }
+}
+
+/* ── Dark mode ────────────────────────────────────────────────────── */
+
+body.dark-mode.story[data-theme='weatherhelper'] {
+  --st-bg: linear-gradient(135deg, #07192a 0%, #0f2f4a 100%);
+  --wh-scene-veil: 0.68;
+  --wh-tile-bg: rgba(255, 255, 255, 0.1);
+  --wh-tile-bg-hover: rgba(255, 255, 255, 0.18);
+  --wh-tile-border: rgba(186, 230, 253, 0.3);
+  --wh-tile-fill-correct: rgba(46, 125, 50, 0.35);
+  --wh-tile-fill-glow: rgba(2, 132, 199, 0.34);
+  --wh-tile-text: #e0f2fe;
+  --wh-prompt-bg: #0c3152;
+  --wh-prompt-text: #e0f2fe;
+  --wh-prompt-border: rgba(186, 230, 253, 0.22);
+  --wh-caption-bg: rgba(10, 38, 64, 0.92);
+  --wh-caption-text: #e0f2fe;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-prompt-name {
+  color: #7dd3fc;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-prompt-kicker {
+  color: #bae6fd;
+  background: rgba(125, 211, 252, 0.14);
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-done-card {
+  background: #0c3152;
+  color: #e0f2fe;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-done-title {
+  color: #7dd3fc;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-done-text {
+  color: #bae6fd;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-action {
+  background: #123e66;
+  color: #e0f2fe;
+}
+
+body.dark-mode.story[data-theme='weatherhelper'] .wh-action--primary {
+  background: var(--wh-accent);
+  color: #ffffff;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  body.story[data-theme='weatherhelper'] .wh-tiles {
+    grid-template-columns: 1fr;
+  }
+  body.story[data-theme='weatherhelper'] .wh-tile {
+    min-height: 118px;
+    flex-direction: row;
+    gap: 16px;
+  }
+  body.story[data-theme='weatherhelper'] .wh-tile-emoji {
+    font-size: 58px;
+  }
+  body.story[data-theme='weatherhelper'] .wh-prompt-emoji {
+    font-size: 52px;
+  }
+  body.story[data-theme='weatherhelper'] .wh-shell {
+    padding: 12px 12px 60px;
+    gap: 14px;
+  }
+  body.story[data-theme='weatherhelper'] .wh-stage {
+    min-height: auto;
+  }
+}

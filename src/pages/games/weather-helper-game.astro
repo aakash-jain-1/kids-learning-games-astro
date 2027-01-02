@@ -1,0 +1,502 @@
+---
+import StoryLayout from '@/layouts/StoryLayout.astro';
+import GameControls from '@/components/GameControls.astro';
+import ChapterBreak from '@/components/ChapterBreak.astro';
+import '@/styles/weather-helper.css';
+
+import {
+  generateRun,
+  lookupWeather,
+  buildNarration,
+  TOTAL_ROUNDS,
+} from '@/data/weather-helper';
+
+const title = 'Weather Helper — Kids Learning Games';
+const description =
+  'A weather-reasoning game for ages 3–4. "Rain is falling! What keeps you dry?" Tap the helper that matches the weather from three big picture cards. All 12 everyday weather helpers appear once across two short parts, with guided correction and no scoring.';
+
+const SSR_FIRST_ROUND = generateRun(() => 0.42)[0]!;
+const ssrTarget = lookupWeather(SSR_FIRST_ROUND.target);
+const ssrTiles = SSR_FIRST_ROUND.tiles.map((id) => lookupWeather(id));
+const ssrNarration = buildNarration(SSR_FIRST_ROUND);
+---
+
+<StoryLayout
+  title={title}
+  description={description}
+  themeColor="#0369a1"
+  theme="weatherhelper"
+>
+  <main class="wh-shell" aria-label="Weather Helper game">
+    <header class="wh-header">
+      <h1 class="wh-title">
+        <span aria-hidden="true">☂️</span>
+        <span>Weather Helper</span>
+      </h1>
+
+      <div class="wh-header-right" style="display: flex; gap: 10px; align-items: center;">
+        <span
+          class="wh-progress-pill"
+          id="whProgressPill"
+          aria-label={`Round 1 of ${TOTAL_ROUNDS}`}
+        >
+          <span id="whProgressText">1 / {TOTAL_ROUNDS}</span>
+          <span class="wh-progress-bar" aria-hidden="true">
+            <span class="wh-progress-fill" id="whProgressFill"></span>
+          </span>
+        </span>
+        <GameControls />
+      </div>
+    </header>
+
+    <section
+      class="wh-stage"
+      id="whStage"
+      data-scene={SSR_FIRST_ROUND.theme}
+      data-target={SSR_FIRST_ROUND.target}
+      aria-label="Weather Helper scene"
+    >
+      <button
+        type="button"
+        class="wh-prompt"
+        id="whPrompt"
+        aria-label={`${ssrNarration.intro} Tap to hear it again.`}
+      >
+        <span class="wh-prompt-emoji" id="whPromptEmoji" aria-hidden="true">
+          {ssrTarget.emoji}
+        </span>
+        <span class="wh-prompt-name" id="whPromptName" aria-hidden="true">
+          {ssrTarget.name}
+        </span>
+        <span class="wh-prompt-kicker" id="whPromptKicker" aria-hidden="true">
+          {ssrTarget.kicker}
+        </span>
+      </button>
+
+      <div
+        class="wh-caption"
+        id="whCaption"
+        role="status"
+        aria-live="polite"
+      >
+        {ssrNarration.intro}
+      </div>
+
+      <div class="wh-tiles" aria-label="Three helpers — tap the one that matches this weather">
+        {
+          ssrTiles.map((item, idx) => (
+            <button
+              type="button"
+              class="wh-tile"
+              id={`whTile${idx}`}
+              data-i={idx}
+              data-weather={item.id}
+              style={`--wh-i: ${idx * 0.1}s`}
+              aria-label={`Helper ${idx + 1} — ${item.helperName}`}
+            >
+              <span class="wh-tile-emoji" aria-hidden="true">{item.helperEmoji}</span>
+              <span class="wh-tile-name" aria-hidden="true">{item.helperName}</span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <footer class="wh-footer">
+      <button type="button" class="wh-action" id="whReplayBtn" aria-label="Hear the question again">
+        🔊 Say it again
+      </button>
+      <button type="button" class="wh-action wh-action--primary" id="whNextBtn" aria-label="Next round" disabled>
+        Next round →
+      </button>
+    </footer>
+
+    <div class="wh-done" id="whDone" role="dialog" aria-live="polite" aria-labelledby="whDoneTitle">
+      <div class="wh-done-card">
+        <div class="wh-done-emoji" aria-hidden="true">☂️</div>
+        <h2 class="wh-done-title" id="whDoneTitle">Great matching!</h2>
+        <p class="wh-done-text" id="whDoneText">
+          You picked all {TOTAL_ROUNDS} weather helpers today!
+        </p>
+        <div class="wh-done-actions">
+          <button type="button" class="wh-action wh-action--primary" id="whPlayAgainBtn">
+            ▶ Play again
+          </button>
+          <a class="wh-action" href={import.meta.env.BASE_URL}>
+            🏠 Home
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <ChapterBreak total={TOTAL_ROUNDS} />
+  </main>
+</StoryLayout>
+
+<script>
+  import { playTap, playCorrect, playWrong } from '@/lib/audio';
+  import { speak, cancelSpeech, isSpeechSupported, onFirstGesture } from '@/lib/speech';
+  import { launchConfetti } from '@/lib/achievements';
+  import { getSettings } from '@/lib/settings';
+  import {
+    generateRun,
+    buildNarration,
+    lookupWeather,
+    loadWeatherHelperStats,
+    saveWeatherHelperStats,
+    TOTAL_ROUNDS,
+    type WeatherHelperRound,
+    type WeatherId,
+    type RoundNarration,
+    type PreschoolTheme,
+  } from '@/data/weather-helper';
+  import { recordPlay, todayLocal } from '@/lib/retention';
+  import { loadRun, saveRun, clearRun, listenForReset } from '@/lib/run-state';
+  import { mountChapterBreak } from '@/lib/chapters';
+
+  const RUN_KEY = 'weather_helper_run_v1';
+  const GAME_ID = 'weather-helper';
+  const WH_COLORS = ['#0284c7', '#38bdf8', '#fbbf24', '#34d399', '#a78bfa'];
+
+  const readSSRRound = (): WeatherHelperRound => {
+    const stageEl = document.getElementById('whStage');
+    if (!stageEl) return generateRun()[0]!;
+
+    const themeKey = (stageEl.dataset.scene ?? 'pond') as PreschoolTheme;
+    const target = stageEl.dataset.target as WeatherId | undefined;
+    const tileEls = [
+      document.getElementById('whTile0'),
+      document.getElementById('whTile1'),
+      document.getElementById('whTile2'),
+    ];
+    if (!target || tileEls.some((el) => !el)) return generateRun()[0]!;
+
+    const tiles = tileEls.map((el) => el!.dataset.weather as WeatherId) as [
+      WeatherId,
+      WeatherId,
+      WeatherId,
+    ];
+    const correctIndex = tiles.indexOf(target);
+    if (correctIndex < 0 || correctIndex > 2) return generateRun()[0]!;
+
+    return {
+      target,
+      tiles,
+      correctIndex: correctIndex as 0 | 1 | 2,
+      tier: 0,
+      theme: themeKey,
+    };
+  };
+
+  const buildRun = (): WeatherHelperRound[] => {
+    const first = readSSRRound();
+    const run = generateRun(Math.random, first.target);
+    return run[0]?.target === first.target
+      ? [first, ...run.slice(1)]
+      : [first, ...run.filter((r) => r.target !== first.target)];
+  };
+
+  let run: WeatherHelperRound[] = buildRun();
+  let roundIdx = 0;
+
+  const resumed = loadRun<WeatherHelperRound>(RUN_KEY, TOTAL_ROUNDS);
+  if (resumed) {
+    run = resumed.run;
+    roundIdx = resumed.idx;
+  }
+  listenForReset();
+
+  let answered = false;
+  let currentNarration: RoundNarration | null = null;
+  let lastPostAnswerText = '';
+
+  const stage = document.getElementById('whStage') as HTMLElement;
+  const promptEl = document.getElementById('whPrompt') as HTMLButtonElement;
+  const promptEmoji = document.getElementById('whPromptEmoji') as HTMLElement;
+  const promptName = document.getElementById('whPromptName') as HTMLElement;
+  const promptKicker = document.getElementById('whPromptKicker') as HTMLElement;
+  const captionEl = document.getElementById('whCaption') as HTMLElement;
+  const tileEls = [
+    document.getElementById('whTile0') as HTMLButtonElement,
+    document.getElementById('whTile1') as HTMLButtonElement,
+    document.getElementById('whTile2') as HTMLButtonElement,
+  ];
+  const progressText = document.getElementById('whProgressText') as HTMLElement;
+  const progressFill = document.getElementById('whProgressFill') as HTMLElement;
+  const progressPill = document.getElementById('whProgressPill') as HTMLElement;
+  const replayBtn = document.getElementById('whReplayBtn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('whNextBtn') as HTMLButtonElement;
+  const doneEl = document.getElementById('whDone') as HTMLElement;
+  const playAgainBtn = document.getElementById('whPlayAgainBtn') as HTMLButtonElement;
+
+  const narrate = (text: string, opts?: { onEnd?: () => void }): void => {
+    const onEnd = opts?.onEnd;
+    if (!isSpeechSupported() || !getSettings().sound) {
+      if (onEnd) setTimeout(onEnd, 600);
+      return;
+    }
+    let fired = false;
+    const wrap = (): void => {
+      if (fired) return;
+      fired = true;
+      onEnd?.();
+    };
+    const watchdogMs = Math.max(800, text.length * 100 + 600);
+    if (onEnd) setTimeout(wrap, watchdogMs);
+    speak(text, { rate: 0.85, pitch: 1.15, onEnd: onEnd ? wrap : undefined });
+  };
+
+  const setCaption = (text: string): void => {
+    captionEl.textContent = text;
+    captionEl.style.animation = 'none';
+    void captionEl.offsetWidth;
+    captionEl.style.removeProperty('animation');
+  };
+
+  const renderRound = (): void => {
+    const round = run[roundIdx]!;
+    const narration = buildNarration(round);
+    const target = lookupWeather(round.target);
+
+    progressText.textContent = `${roundIdx + 1} / ${TOTAL_ROUNDS}`;
+    progressFill.style.width = `${((roundIdx + 1) / TOTAL_ROUNDS) * 100}%`;
+    progressPill.setAttribute('aria-label', `Round ${roundIdx + 1} of ${TOTAL_ROUNDS}`);
+
+    stage.dataset.scene = round.theme;
+    stage.dataset.target = round.target;
+
+    promptEmoji.textContent = target.emoji;
+    promptName.textContent = target.name;
+    promptKicker.textContent = target.kicker;
+    promptEl.setAttribute('aria-label', `${narration.intro} Tap to hear it again.`);
+
+    for (let g = 0; g < 3; g++) {
+      const item = lookupWeather(round.tiles[g]!);
+      const el = tileEls[g]!;
+      el.dataset.weather = item.id;
+      el.style.setProperty('--wh-i', `${g * 0.1}s`);
+      el.setAttribute('aria-label', `Helper ${g + 1} — ${item.helperName}`);
+      el.innerHTML =
+        `<span class="wh-tile-emoji" aria-hidden="true">${item.helperEmoji}</span>` +
+        `<span class="wh-tile-name" aria-hidden="true">${item.helperName}</span>`;
+      el.disabled = false;
+      el.classList.remove('wh-tile--correct', 'wh-tile--reveal', 'wh-tile--wrong');
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.removeProperty('animation');
+    }
+
+    answered = false;
+    currentNarration = narration;
+    lastPostAnswerText = '';
+    nextBtn.disabled = true;
+    replayBtn.disabled = false;
+  };
+
+  const speakIntro = (): void => {
+    const intro = currentNarration?.intro;
+    if (!intro) return;
+    setCaption(intro);
+    narrate(intro);
+  };
+
+  const onTileTap = (idx: 0 | 1 | 2): void => {
+    if (answered) return;
+    const round = run[roundIdx]!;
+    playTap();
+
+    const tappedEl = tileEls[idx]!;
+    const correctEl = tileEls[round.correctIndex]!;
+    const tappedWeather = round.tiles[idx]!;
+
+    if (idx === round.correctIndex) {
+      answered = true;
+      tappedEl.classList.add('wh-tile--correct');
+      for (const el of tileEls) el.disabled = true;
+      playCorrect();
+      cancelSpeech();
+      const correctText = currentNarration?.correct ?? 'Great!';
+      lastPostAnswerText = correctText;
+      setCaption(correctText);
+      narrate(correctText);
+      launchConfetti(WH_COLORS);
+      bumpStats(true);
+      nextBtn.disabled = false;
+    } else {
+      answered = true;
+      for (const el of tileEls) el.disabled = true;
+      tappedEl.classList.add('wh-tile--wrong');
+      playWrong();
+      cancelSpeech();
+      const rerunText = currentNarration?.rerun ?? 'Not that one.';
+      setCaption(rerunText);
+      narrate(rerunText, {
+        onEnd: () => {
+          const wrongText =
+            currentNarration?.wrongIs(tappedWeather) ??
+            `That's ${lookupWeather(tappedWeather).helperName.toLowerCase()}.`;
+          setCaption(wrongText);
+          lastPostAnswerText = wrongText;
+          narrate(wrongText, {
+            onEnd: () => {
+              setTimeout(() => {
+                const revealText =
+                  currentNarration?.reveal ??
+                  `Pick ${lookupWeather(round.target).helperName.toLowerCase()}.`;
+                setCaption(revealText);
+                lastPostAnswerText = revealText;
+                correctEl.classList.add('wh-tile--reveal');
+                narrate(revealText, {
+                  onEnd: () => {
+                    bumpStats(false);
+                    nextBtn.disabled = false;
+                  },
+                });
+              }, 350);
+            },
+          });
+        },
+      });
+    }
+  };
+
+  const startRound = (): void => {
+    cancelSpeech();
+    renderRound();
+    requestAnimationFrame(() => speakIntro());
+  };
+
+  const bumpChapter = (): void => {
+    const stats = loadWeatherHelperStats();
+    saveWeatherHelperStats({
+      ...stats,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+  };
+
+  const bumpStats = (correctFirstTry: boolean): void => {
+    const stats = loadWeatherHelperStats();
+    saveWeatherHelperStats({
+      ...stats,
+      rounds: stats.rounds + 1,
+      correctFirstTry: stats.correctFirstTry + (correctFirstTry ? 1 : 0),
+      lastPlayed: todayLocal(),
+    });
+    recordPlay(GAME_ID);
+  };
+
+  const chapterBreak = mountChapterBreak({
+    total: TOTAL_ROUNDS,
+    onContinue: () => startRound(),
+    narrate,
+    playTap,
+    onChapterDone: () => bumpChapter(),
+  });
+
+  const showRunComplete = (): void => {
+    clearRun(RUN_KEY);
+    cancelSpeech();
+    const stats = loadWeatherHelperStats();
+    saveWeatherHelperStats({
+      ...stats,
+      sessions: stats.sessions + 1,
+      chapters: stats.chapters + 1,
+      lastPlayed: todayLocal(),
+    });
+    recordPlay(GAME_ID);
+    doneEl.classList.add('wh-done--show');
+    launchConfetti(WH_COLORS);
+    narrate(`Great matching! You picked all ${TOTAL_ROUNDS} weather helpers today!`);
+  };
+
+  const onNext = (): void => {
+    playTap();
+    if (roundIdx >= TOTAL_ROUNDS - 1) {
+      showRunComplete();
+      return;
+    }
+    const justFinished = roundIdx;
+    roundIdx++;
+    saveRun(RUN_KEY, run, roundIdx);
+    if (chapterBreak.endsChapter(justFinished)) {
+      cancelSpeech();
+      chapterBreak.show(justFinished + 1);
+      return;
+    }
+    startRound();
+  };
+
+  const onPlayAgain = (): void => {
+    playTap();
+    doneEl.classList.remove('wh-done--show');
+    clearRun(RUN_KEY);
+    run = generateRun();
+    roundIdx = 0;
+    startRound();
+  };
+
+  for (const el of tileEls) {
+    el.addEventListener('click', () => {
+      if (el.disabled) return;
+      const idx = Number(el.dataset.i);
+      if (idx === 0 || idx === 1 || idx === 2) {
+        onTileTap(idx as 0 | 1 | 2);
+      }
+    });
+  }
+
+  const onReplay = (): void => {
+    playTap();
+    cancelSpeech();
+    if (!answered) {
+      speakIntro();
+      return;
+    }
+    const text = lastPostAnswerText || (currentNarration?.intro ?? '');
+    setCaption(text);
+    narrate(text);
+  };
+
+  promptEl.addEventListener('click', onReplay);
+  replayBtn.addEventListener('click', onReplay);
+  nextBtn.addEventListener('click', onNext);
+  playAgainBtn.addEventListener('click', onPlayAgain);
+
+  document.getElementById('btnSettings')?.addEventListener('click', () => {
+    playTap();
+    (window as unknown as { openSettings?: () => void }).openSettings?.();
+  });
+
+  document.getElementById('btnQuiz')?.addEventListener('click', () => {
+    playTap();
+    cancelSpeech();
+    speakIntro();
+  });
+
+  document.getElementById('btnStats')?.addEventListener('click', () => {
+    playTap();
+    const stats = loadWeatherHelperStats();
+    const ratio =
+      stats.rounds === 0
+        ? 0
+        : Math.round((stats.correctFirstTry / stats.rounds) * 100);
+    const lines = [
+      `☂️ Full runs finished: ${stats.sessions}`,
+      `⭐ Parts finished: ${stats.chapters}`,
+      `🌟 Rounds played: ${stats.rounds}`,
+      `🎯 First-try correct: ${stats.correctFirstTry} (${ratio}%)`,
+      stats.lastPlayed ? `📅 Last played: ${stats.lastPlayed}` : '📅 Last played: never',
+    ];
+    alert(lines.join('\n'));
+  });
+
+  currentNarration = buildNarration(run[0]!);
+  progressText.textContent = `1 / ${TOTAL_ROUNDS}`;
+  progressFill.style.width = `${(1 / TOTAL_ROUNDS) * 100}%`;
+  progressPill.setAttribute('aria-label', `Round 1 of ${TOTAL_ROUNDS}`);
+
+  if (resumed) renderRound();
+
+  onFirstGesture(() => speakIntro(), { asksFirst: '.wh-tile' });
+</script>

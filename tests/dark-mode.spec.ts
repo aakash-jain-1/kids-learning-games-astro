@@ -40,6 +40,7 @@ const SCENE_GAMES = [
   'rhyme-time',
   'shape-friends',
   'body-parts',
+  'weather-helper',
   'sorting-friends',
   'sound-friends',
   'week-friends',
